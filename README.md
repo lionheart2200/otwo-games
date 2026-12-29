@@ -10,7 +10,7 @@
 | periodic_challenge | تحدّي الجدول الدوري | periodic_challenge/data.js |
 | chemistry_snake | الكيمياء والثعبان | chemistry_snake/data.js |
 | gas_simulation | محاكاة الغاز | — |
-| salt_lab | مختبر الأملاح | — |
+| salt_lab | مختبر الأملاح | salt_lab/data.js |
 | loshatelie | مبدأ لوشاتيليه | loshatelie/data.js |
 | orbital_bonds | الأفلاك الجزيئية | orbital_bonds/data.js |
 | acid_base | الأحماض والقواعد | acid_base/data.js |

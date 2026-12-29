@@ -16,5 +16,9 @@ window.OTWO_DATA = {
       reactants: [{ name: 'PCl₅', amount: 1 }], products: [{ name: 'PCl₃', amount: 1 }, { name: 'Cl₂', amount: 1 }] },
     { name: 'Fe³⁺ + SCN⁻ ⇌ FeSCN²⁺', type: 'solution', heatEffect: 'exothermic',
       reactants: [{ name: 'Fe³⁺', amount: 1 }, { name: 'SCN⁻', amount: 1 }], products: [{ name: 'FeSCN²⁺', amount: 1 }] },
+    { name: 'CO + 2H₂ ⇌ CH₃OH', type: 'gas', heatEffect: 'exothermic',
+      reactants: [{ name: 'CO', amount: 1 }, { name: 'H₂', amount: 2 }], products: [{ name: 'CH₃OH', amount: 1 }] },
+    { name: 'N₂ + O₂ ⇌ 2NO', type: 'gas', heatEffect: 'endothermic',
+      reactants: [{ name: 'N₂', amount: 1 }, { name: 'O₂', amount: 1 }], products: [{ name: 'NO', amount: 2 }] },
   ],
 };
