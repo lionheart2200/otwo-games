@@ -3,128 +3,82 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#8fc0cf">
+<link rel="icon" href="data:,">
 <title>ترتيب العناصر</title>
-<link rel="stylesheet" href="../shared/otwo.css">
 <style>
-  .board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; width: 100%; max-width: 520px; margin: 0 auto 14px;
-    aspect-ratio: 1; }
-  .tile { border: 0; border-radius: 12px; color: #fff; cursor: pointer; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; padding: 2px; line-height: 1.15; font-family: inherit;
-    box-shadow: 0 4px 0 rgba(0,0,0,.35); transition: transform .12s; min-width: 0; }
-  .tile:active { transform: scale(.94); }
-  .tile .sym { font-size: clamp(15px, 5.2vw, 26px); font-weight: 900; direction: ltr; }
-  .tile .num { font-size: clamp(9px, 2.6vw, 13px); opacity: .85; }
-  .tile .nm { font-size: clamp(7.5px, 2.3vw, 11px); opacity: .85; white-space: nowrap; }
-  .tile.ok { outline: 2px solid rgba(255,255,255,.75); outline-offset: -2px; }
-  .tile.movable { box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 0 2px rgba(255,183,3,.9); }
-  .empty { border-radius: 12px; background: rgba(255,255,255,.06); border: 1px dashed rgba(255,255,255,.15); }
+@font-face { font-family: 'Alan Sans'; font-weight: 300 900; font-display: swap; src: url(fonts/alan-sans-arabic.woff2) format('woff2');
+  unicode-range: U+609, U+60C-60D, U+615, U+61B, U+61F, U+621-63A, U+640-656, U+658, U+660-671, U+679, U+67E, U+686, U+6A9, U+6AF, U+6CC, U+FD3E-FD3F; }
+@font-face { font-family: 'Alan Sans'; font-weight: 300 900; font-display: swap; src: url(fonts/alan-sans-latin.woff2) format('woff2');
+  unicode-range: U+20-7E, U+A0-FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2212; }
+/* ── ألوان الواجهة: عاجي وخشب جوز ونحاس ذهبي فوق مكتب أزرق مشمس ── */
+:root { --ivory: #fffaf0; --ivory-2: #f4e8d0; --edge: #b99d70; --ink: #3a2414; --soft: #7a6448; --orange: #ffd768; --orange-2: #f3ae22; --orange-e: #9a6204; --spring: cubic-bezier(.2,1.5,.4,1); --out: cubic-bezier(.2,.8,.2,1);
+  --st: env(safe-area-inset-top); --sb: env(safe-area-inset-bottom); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { font-family: 'Alan Sans', 'Segoe UI', Tahoma, sans-serif; font-weight: 600; color: var(--ink); line-height: 1.6; background: linear-gradient(#a9d3df, #6fa9bd); touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; }
+button:focus-visible { outline: 3px solid #3a2414; outline-offset: 3px; }
+#cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.ui { position: fixed; inset: 0; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; }
+.ui.on { opacity: 1; visibility: visible; transition: opacity .35s; }
+.ui button, .panel { pointer-events: auto; }
+.tile { background: linear-gradient(var(--ivory), var(--ivory-2)); box-shadow: inset 0 2px 0 #fff, 0 4px 0 var(--edge), 0 9px 18px rgba(40,30,20,.28); border-radius: 18px; }
+.ib { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; flex: none; transition: transform .08s, box-shadow .08s; } .ib svg { width: 24px; height: 24px; display: block; }
+.btn { min-height: 56px; padding: 0 22px; border-radius: 19px; font-weight: 800; font-size: 18px; transition: transform .08s, box-shadow .08s; }
+.btn.main { color: var(--ink); background: linear-gradient(var(--orange), var(--orange-2)); box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 5px 0 var(--orange-e), 0 12px 20px rgba(40,30,20,.3); }
+.ib:active, .btn:active, .mode:active, .pad button:active { transform: translateY(4px); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 1px 0 rgba(0,0,0,.35); }
+
+/* ═══ البداية ═══ */
+#menu { display: flex; flex-direction: column; justify-content: space-between; padding: calc(14px + var(--st)) 18px calc(24px + var(--sb)); }
+.mtop { display: flex; gap: 10px; justify-content: flex-end; }
+.start { width: 100%; max-width: 460px; margin: 0 auto; display: grid; gap: 14px; }
+h1 { margin: 0 0 4px; text-align: center; font-size: clamp(34px, 10vw, 50px); font-weight: 900; line-height: 1.35; color: var(--ivory); text-shadow: 0 3px 0 #5a3318, 0 6px 22px rgba(30,40,60,.6); }
+.mode { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 84px; padding: 10px 18px; border-radius: 24px; text-align: start; transition: transform .1s, box-shadow .1s; }
+.mode b { display: block; font-size: 21px; font-weight: 900; line-height: 1.4; } .mode span { font-size: 14.5px; line-height: 1.45; display: block; } .mode svg { width: 46px; height: 46px; flex: none; }
+.mode.main { background: linear-gradient(var(--orange), var(--orange-2)); box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 6px 0 var(--orange-e), 0 14px 24px rgba(40,30,20,.32); }
+
+
+.start { gap: 13px; } .mode { min-height: 74px; } .mode i { font-style: normal; width: 50px; height: 50px; flex: none; display: grid; gap: 3px; padding: 5px; border-radius: 12px; background: #7a4826; box-shadow: inset 0 2px 5px rgba(0,0,0,.4); } .mode i u { border-radius: 3px; background: linear-gradient(150deg, #fff7e2, #e3cfa4); }
+.start p { margin: -4px 0 4px; text-align: center; color: #fff; font-size: 16px; font-weight: 700; text-shadow: 0 1px 3px rgba(20,45,60,.9), 0 0 12px rgba(20,45,60,.7); }
+
+/* ═══ أثناء اللعب ═══ */
+.bar { position: absolute; inset-inline: 12px; top: calc(10px + var(--st)); max-width: 620px; margin: 0 auto; }
+.row1 { display: flex; align-items: center; gap: 10px; }
+.stats { flex: 1; min-width: 0; padding: 5px 12px 9px; } .stats .n { display: flex; justify-content: space-around; font-size: 13.5px; color: var(--soft); } .stats .n div { display: flex; align-items: baseline; gap: 5px; } .stats b { font-size: 20px; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; }
+.prog { height: 9px; border-radius: 9px; background: #dcc9a2; box-shadow: inset 0 1.5px 2px rgba(80,50,10,.35); overflow: hidden; } .prog i { display: block; height: 100%; width: 0; border-radius: 9px; background: linear-gradient(#ffd768, #e99b10); transition: width .45s var(--out); }
+.low { position: absolute; inset-inline: 12px; bottom: calc(16px + var(--sb)); display: grid; gap: 15px; max-width: 620px; margin: 0 auto; }
+.info { display: flex; align-items: center; gap: 13px; min-height: 84px; padding: 10px 14px; font-size: 15px; line-height: 1.55; color: var(--soft); } .info.new { animation: pop .35s var(--spring); } @keyframes pop { from { transform: scale(.9) translateY(8px); opacity: .3; } } .info b { display: block; color: var(--ink); font-size: 19px; font-weight: 900; line-height: 1.4; } .info b small { font-size: 14px; font-weight: 700; color: var(--soft); }
+.sym { direction: ltr; width: 58px; height: 58px; border-radius: 15px; display: grid; place-items: center; font-size: 27px; font-weight: 900; line-height: 1; color: #fff; flex: none; box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 rgba(0,0,0,.28); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .two .btn { display: flex; align-items: center; justify-content: center; gap: 9px; padding: 0 10px; } .two svg { width: 23px; height: 23px; }
+
+/* ═══ النوافذ ═══ */
+#pop { display: grid; place-items: center; padding: 18px; background: rgba(38,28,30,.55); pointer-events: none; } #pop.on { pointer-events: auto; }
+.panel { width: 100%; max-width: 410px; max-height: 92vh; overflow-y: auto; touch-action: pan-y; text-align: center; padding: 24px 20px 26px; border-radius: 30px; background: linear-gradient(var(--ivory), #f7ecd8); box-shadow: 0 8px 0 var(--edge), 0 30px 60px rgba(20,10,0,.45); transform: translateY(40px) scale(.88); transition: transform .45s var(--spring); } .on .panel { transform: none; }
+.panel h2 { margin: 0 0 8px; font-size: 27px; font-weight: 900; line-height: 1.4; } .panel p { margin: 8px 0; font-size: 16px; line-height: 1.7; font-weight: 600; }
+.res { display: flex; gap: 9px; margin: 14px 0; } .res div { flex: 1; padding: 8px 4px; border-radius: 17px; background: #ecdfc3; font-size: 14px; line-height: 1.45; } .res b { display: block; font-size: 26px; font-weight: 900; }
+
+.acts { display: grid; gap: 14px; margin-top: 18px; } .acts.two { grid-template-columns: 1fr 1fr; }
+@media (max-width: 379px) { .stats .n { font-size: 12px; } .stats b { font-size: 17px; } .stats { padding-inline: 6px; } }
+@media (max-height: 700px) { .info { min-height: 70px; padding-block: 6px; font-size: 14px; } .low { gap: 11px; } .two .btn { min-height: 48px; } .mode { min-height: 64px; } }
+@media (orientation: landscape) and (max-height: 600px) { .bar { inset-inline: 12px auto; width: 300px; } .low { inset-inline: 12px auto; width: 300px; } .stats .n { font-size: 12px; } .stats b { font-size: 17px; } .stats { padding-inline: 6px; }
+  #menu { flex-direction: row-reverse; } .start { align-self: center; margin: 0; max-width: 370px; gap: 9px; } .mode { min-height: 60px; padding-block: 5px; } .mode i { width: 42px; height: 42px; } h1 { font-size: 32px; } }
+@media (prefers-reduced-motion: reduce) { .ui *, .panel { animation-duration: .01s !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<div class="app" id="app"></div>
+<canvas id="cv" aria-label="لوحة ترتيب العناصر"></canvas>
+<section class="ui" id="menu">
+  <div class="mtop"><button class="ib tile" id="mSnd" aria-label="الصوت"></button><button class="ib tile" id="mHelp" aria-label="كيف ألعب؟"></button></div>
+  <div class="start"><h1>ترتيب العناصر</h1><p>رتّبها تصاعديًا حسب العدد الذري</p><div id="lv" style="display:grid;gap:14px"></div></div>
+</section>
+<section class="ui" id="hud">
+  <div class="bar"><div class="row1"><button class="ib tile" id="bPause" aria-label="إيقاف مؤقت"></button><div class="stats tile"><div class="n"><div>الوقت <b id="sT">0:00</b></div><div>الحركات <b id="sM">0</b></div><div>النقاط <b id="sS">0</b></div></div><div class="prog"><i id="prog"></i></div></div></div></div>
+  <div class="low"><div class="info tile" id="info"></div><div class="two"><button class="btn main" id="bHint"></button><button class="btn tile" id="bNew"></button></div></div>
+</section>
+<section class="ui" id="pop"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></section>
 <script src="../shared/otwo.js"></script>
-<script>
-'use strict';
-/* لعبة إعادة ترتيب العناصر — أحجية انزلاق 5×5:
-   رتّب أول 24 عنصراً تصاعدياً بالعدد الذري بتحريك البلاطة المجاورة للخانة الفارغة. */
-const N = 5, TOTAL = N * N;
-const ELEMENTS = [
-  [1,'H','هيدروجين','#E74C3C'],[2,'He','هيليوم','#E67E22'],[3,'Li','ليثيوم','#F39C12'],[4,'Be','بريليوم','#D4AC0D'],
-  [5,'B','بورون','#2ECC71'],[6,'C','كربون','#1ABC9C'],[7,'N','نيتروجين','#3498DB'],[8,'O','أكسجين','#9B59B6'],
-  [9,'F','فلور','#E91E63'],[10,'Ne','نيون','#673AB7'],[11,'Na','صوديوم','#00ACC1'],[12,'Mg','مغنيسيوم','#009688'],
-  [13,'Al','ألومنيوم','#43A047'],[14,'Si','سيليكون','#7CB342'],[15,'P','فسفور','#FB8C00'],[16,'S','كبريت','#E69500'],
-  [17,'Cl','كلور','#9E9D24'],[18,'Ar','أرجون','#8D8D8D'],[19,'K','بوتاسيوم','#9C27B0'],[20,'Ca','كالسيوم','#3F51B5'],
-  [21,'Sc','سكانديوم','#1E88E5'],[22,'Ti','تيتانيوم','#039BE5'],[23,'V','فاناديوم','#0097A7'],[24,'Cr','كروم','#00796B'],
-].map(([z, sym, name, color]) => ({ z, sym, name, color }));
-
-let grid, moves, seconds, won, timer;
-const app = OT.$('#app');
-app.appendChild(OT.topbar('ترتيب العناصر', [
-  'رتّب العناصر تصاعدياً بالعدد الذري من 1 إلى 24.',
-  'اضغط على بلاطة مجاورة للخانة الفارغة لتنزلق إليها (البلاطات المتاحة محاطة بإطار ذهبي).',
-  'كلما قلّت الحركات والوقت زادت نقاطك.',
-]));
-app.insertAdjacentHTML('beforeend', `
-  <div class="stats">
-    <div class="stat"><b id="sTime">0 ث</b><span>الوقت</span></div>
-    <div class="stat"><b id="sMoves">0</b><span>الحركات</span></div>
-    <div class="stat"><b id="sScore">2000</b><span>النقاط</span></div>
-  </div>
-  <div class="bar" style="margin-bottom:12px"><i id="prog"></i></div>
-  <div class="board" id="board"></div>
-  <div class="row">
-    <button class="btn ghost" id="bNew">🔀 خلط جديد</button>
-    <button class="btn" id="bHint">💡 تلميح</button>
-  </div>`);
-const board = OT.$('#board');
-OT.$('#bNew').onclick = init;
-OT.$('#bHint').onclick = hint;
-
-function validMoves(i) {
-  const r = Math.floor(i / N), c = i % N, m = [];
-  if (r > 0) m.push(i - N);
-  if (r < N - 1) m.push(i + N);
-  if (c > 0) m.push(i - 1);
-  if (c < N - 1) m.push(i + 1);
-  return m;
-}
-const score = () => Math.max(0, 2000 - (moves * 3 + seconds * 2));
-const correctCount = () => ELEMENTS.filter((e, i) => grid[i] && grid[i].z === e.z).length;
-
-function init() {
-  clearInterval(timer);
-  moves = 0; seconds = 0; won = false;
-  grid = ELEMENTS.slice(); grid.push(null);
-  // خلط بحركات صحيحة فقط → الأحجية قابلة للحل دائماً.
-  for (let k = 0; k < 400; k++) {
-    const e = grid.indexOf(null), m = validMoves(e), t = OT.pick(m);
-    [grid[e], grid[t]] = [grid[t], grid[e]];
-  }
-  timer = setInterval(() => { if (!won) { seconds++; hud(); } }, 1000);
-  draw();
-}
-function hud() {
-  OT.$('#sTime').textContent = OT.fmtTime(seconds);
-  OT.$('#sMoves').textContent = moves;
-  OT.$('#sScore').textContent = score();
-  OT.$('#prog').style.width = (correctCount() / ELEMENTS.length * 100) + '%';
-}
-function draw() {
-  const e = grid.indexOf(null), can = validMoves(e);
-  board.innerHTML = '';
-  grid.forEach((t, i) => {
-    if (!t) { board.appendChild(OT.el('div', { class: 'empty' })); return; }
-    const b = OT.el('button', { class: 'tile' + (ELEMENTS[i] && ELEMENTS[i].z === t.z ? ' ok' : '') + (can.includes(i) ? ' movable' : '') },
-      `<span class="sym">${t.sym}</span><span class="num">${t.z}</span><span class="nm">${t.name}</span>`);
-    b.style.background = `linear-gradient(200deg, ${t.color}, ${t.color}b3)`;
-    b.onclick = () => tap(i);
-    board.appendChild(b);
-  });
-  hud();
-}
-function tap(i) {
-  if (won) return;
-  const e = grid.indexOf(null);
-  if (!validMoves(e).includes(i)) { OT.sfx.bad(); return; }
-  [grid[e], grid[i]] = [grid[i], grid[e]];
-  moves++; OT.sfx.tap(); draw();
-  if (correctCount() === ELEMENTS.length) win();
-}
-function win() {
-  won = true; clearInterval(timer); OT.sfx.win(); OT.confetti();
-  OT.modal({ icon: '🏆', title: 'أحسنت! رتّبت العناصر بنجاح', lines: [
-    `عدد الحركات: <b>${moves}</b>`, `الزمن: <b>${OT.fmtTime(seconds)}</b>`,
-    `النقاط: <b style="color:var(--accent)">${score()}</b>`,
-  ], buttons: [{ label: 'لعبة جديدة', cls: 'gold', onClick: init }] });
-}
-function hint() {
-  // أول بلاطة ليست في مكانها: نخبر الطالب أيّ عنصر يضعه وأين.
-  const i = ELEMENTS.findIndex((e, k) => !grid[k] || grid[k].z !== e.z);
-  if (i < 0) return;
-  const e = ELEMENTS[i];
-  OT.toast(`التالي: ضع ${e.name} (${e.sym}، العدد الذري ${e.z}) في الخانة رقم ${i + 1}.`, '', 4200);
-}
-init();
-</script>
+<script src="data.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
