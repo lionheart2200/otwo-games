@@ -2,48 +2,278 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a4547">
 <title>كلمات متقاطعة</title>
-<link rel="stylesheet" href="../shared/otwo.css">
+<link rel="preload" href="fonts/alan-sans-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  .cats { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-  .gridwrap { display: flex; justify-content: center; margin-bottom: 10px; }
-  .grid { display: grid; gap: 3px; direction: rtl; }
-  .c { width: var(--s); height: var(--s); border-radius: 7px; position: relative; display: grid; place-items: center;
-    font-size: calc(var(--s) * .52); font-weight: 900; }
-  .c.on { background: #f4f8ff; color: #10202f; cursor: pointer; box-shadow: 0 2px 0 rgba(0,0,0,.4); }
-  .c.word { background: #bfe9ff; } .c.act { background: #ffd166; outline: 2px solid #f59e0b; }
-  .c.bad { background: #ffc2cf; color: #b3123a; } .c.good { background: #b8f5df; color: #05624a; }
-  .c small { position: absolute; top: 1px; right: 3px; font-size: calc(var(--s) * .24); font-weight: 800; color: #51627a; line-height: 1; }
-  .clue { padding: 9px 12px; border-radius: 12px; background: rgba(255,183,3,.10); border-inline-start: 4px solid var(--accent);
-    font-size: 14px; font-weight: 700; min-height: 42px; margin-bottom: 10px; line-height: 1.6; }
-  .kb { display: grid; gap: 4px; margin-bottom: 8px; direction: rtl; }
-  .kr { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
-  .k { border: 0; border-radius: 8px; height: 40px; font: inherit; font-size: 17px; font-weight: 800; color: #fff; cursor: pointer; padding: 0;
-    background: linear-gradient(180deg, #2a3a5a, #17233b); box-shadow: 0 3px 0 var(--edge); }
-  .k:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); background: var(--primary-deep); }
-  .clues { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .clues h4 { margin: 0 0 6px; font-size: 13px; color: var(--primary); }
-  .clues div.i { font-size: 12.5px; padding: 5px 6px; border-radius: 8px; cursor: pointer; line-height: 1.5; }
-  .clues div.i.sel { background: rgba(0,180,216,.16); } .clues div.i.done { color: var(--success); text-decoration: line-through; opacity: .8; }
+/* ── الخط: Alan Sans (مرفق مع اللعبة، لا يحتاج إنترنت خارجي) ── */
+@font-face { font-family: 'Alan Sans'; font-weight: 300 900; font-display: swap; src: url(fonts/alan-sans-arabic.woff2) format('woff2');
+  unicode-range: U+609, U+60C-60D, U+615, U+61B, U+61F, U+621-63A, U+640-656, U+658, U+660-671, U+679, U+67E, U+686, U+6A9, U+6AF, U+6CC, U+FD3E-FD3F; }
+@font-face { font-family: 'Alan Sans'; font-weight: 300 900; font-display: swap; src: url(fonts/alan-sans-latin.woff2) format('woff2');
+  unicode-range: U+20-7E, U+A0-FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2212; }
+
+/* ── الألوان: طاولة مختبر بترولية + بلاطات خزف عاجية + زعفراني للخانة النشطة ── */
+:root {
+  --deep: #052b2e; --petrol: #0a4547; --petrol-2: #11615f; --line: rgba(214, 255, 244, .16);
+  --ivory: #fffaf0; --ivory-2: #f3e6cd; --ivory-edge: #b99d70; --ink: #0d3436;
+  --saffron: #ffc02e; --saffron-edge: #b97800; --text: #f7fbf4; --muted: #a9cfc8;
+  --g: #1f7fd0; --ge: #0f4c86; --gl: #5fb2f5;
+  --spring: cubic-bezier(.2, 1.5, .4, 1); --out: cubic-bezier(.2, .8, .2, 1);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body { font-family: 'Alan Sans', 'Segoe UI', Tahoma, sans-serif; font-weight: 500; color: var(--text); line-height: 1.7;
+  background: var(--petrol); overscroll-behavior: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+button:focus-visible { outline: 3px solid var(--saffron); outline-offset: 3px; }
+svg { display: block; }
+
+/* ── الخلفية ── */
+.scene { position: fixed; inset: 0; z-index: -1; overflow: hidden;
+  background: radial-gradient(120% 55% at 50% 0%, #1d8078 0%, transparent 70%), radial-gradient(90% 50% at 50% 108%, #0d5a55 0%, transparent 70%), linear-gradient(#0c5250, var(--deep)); }
+.scene .hex { position: absolute; inset: 0; opacity: .5; -webkit-mask-image: linear-gradient(#000, transparent 65%); mask-image: linear-gradient(#000, transparent 65%); }
+.mol { position: absolute; opacity: .55; animation: drift 17s ease-in-out infinite alternate; transition: opacity .6s; }
+.mol:nth-of-type(2) { animation-duration: 23s; animation-direction: alternate-reverse; }
+body.playing .mol { opacity: .14; }
+@keyframes drift { from { transform: translate3d(0, -12px, 0) rotate(-12deg); } to { transform: translate3d(14px, 26px, 0) rotate(20deg); } }
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 90; }
+
+/* ── أزرار مجسّمة ── */
+.ib { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; flex: none;
+  background: linear-gradient(#1a7370, #0f5553); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.22), 0 4px 0 #042527, 0 9px 14px rgba(0,0,0,.22); transition: transform .08s, box-shadow .08s; }
+.ib svg { width: 23px; height: 23px; }
+.btn { border-radius: 17px; padding: 0 18px; min-height: 52px; font-weight: 800; font-size: 16.5px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  color: var(--ink); background: linear-gradient(var(--ivory), var(--ivory-2)); box-shadow: inset 0 2px 0 #fff, 0 5px 0 var(--ivory-edge), 0 11px 16px rgba(0,0,0,.25); transition: transform .08s, box-shadow .08s; }
+.btn svg { width: 21px; height: 21px; }
+.btn.gold { background: linear-gradient(#ffd564, #ffb81c); color: #3b2500; box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 5px 0 var(--saffron-edge), 0 11px 16px rgba(0,0,0,.25); }
+.btn.ghost { background: linear-gradient(#1a7370, #0f5553); color: var(--text); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.22), 0 5px 0 #042527, 0 11px 16px rgba(0,0,0,.2); }
+.ib:active, .btn:active { transform: translateY(4px); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 1px 0 rgba(0,0,0,.5); }
+
+/* ═══ شاشة البداية ═══ */
+.menu { max-width: 560px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; padding: calc(12px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; justify-content: center; }
+.mtop { display: flex; justify-content: flex-end; gap: 10px; }
+.hero { --u: min(12.4vw, 60px); height: calc(var(--u) * 5.3); perspective: 900px; display: grid; place-items: center; touch-action: pan-y; cursor: grab; direction: ltr; }
+.sculpt { position: relative; width: calc(var(--u) * 6); height: calc(var(--u) * 4); transform-style: preserve-3d; will-change: transform; }
+.cube { position: absolute; width: var(--u); height: var(--u); transform-style: preserve-3d; animation: fly 1s var(--out) backwards; }
+@keyframes fly { from { transform: translate3d(var(--fx), var(--fy), 420px) rotateX(200deg) rotateY(-160deg); opacity: 0; } }
+.cube i { position: absolute; inset: 0; font-style: normal; backface-visibility: hidden; --h: calc(var(--u) / 2); }
+.cube .f { transform: translateZ(var(--h)); display: grid; place-items: center; color: var(--t); font-weight: 900; font-size: calc(var(--u) * .56); line-height: 1; padding-bottom: calc(var(--u) * .1);
+  background: linear-gradient(145deg, var(--c1), var(--c2)); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.35), inset 0 -5px 9px rgba(0,0,0,.09); }
+.cube .t { transform: rotateX(90deg) translateZ(var(--h)); background: var(--c0); }
+.cube .b { transform: rotateX(-90deg) translateZ(var(--h)); background: var(--c3); }
+.cube .r { transform: rotateY(90deg) translateZ(var(--h)); background: linear-gradient(90deg, var(--c3), var(--c4)); }
+.cube .l { transform: rotateY(-90deg) translateZ(var(--h)); background: linear-gradient(-90deg, var(--c3), var(--c4)); }
+.menu h1 { margin: 2px 0 2px; text-align: center; font-size: clamp(35px, 10.4vw, 52px); font-weight: 900; line-height: 1.35; text-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.menu .sub { margin: 0 0 20px; text-align: center; color: var(--muted); font-size: 16px; }
+.cats { display: grid; gap: 15px; }
+.cat { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 9px 12px 9px 18px; border-radius: 22px; text-align: start; color: #fff;
+  background: linear-gradient(170deg, var(--gl), var(--g) 55%); box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 6px 0 var(--ge), 0 14px 20px rgba(0,0,0,.24); transition: transform .1s, box-shadow .1s; }
+.cat.all { color: var(--ink); background: linear-gradient(var(--ivory), var(--ivory-2)); box-shadow: inset 0 2px 0 #fff, 0 6px 0 var(--ivory-edge), 0 14px 20px rgba(0,0,0,.24); }
+.cat:active { transform: translateY(5px); box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 1px 0 var(--ge); }
+.cat .pic { width: 58px; height: 58px; flex: none; }
+.cat b { display: block; font-size: 20px; font-weight: 800; line-height: 1.45; }
+.cat span { font-size: 14.5px; line-height: 1.4; opacity: .92; }
+.cat .go { margin-inline-start: auto; width: 24px; }
+.orbit { transform-origin: 32px 32px; animation: spin 6s linear infinite; } .orbit.o2 { animation-duration: 9s; animation-direction: reverse; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.empty { text-align: center; color: var(--muted); }
+
+/* ═══ شاشة اللعب: كل شيء في شاشة واحدة بلا تمرير ═══ */
+.play { height: 100vh; height: 100dvh; max-width: 780px; margin: 0 auto; display: grid; overflow: hidden;
+  grid-template: "head" auto "board" minmax(0, 1fr) "clue" auto "keys" auto / minmax(0, 1fr); gap: 9px; padding: calc(8px + env(safe-area-inset-top)) 10px calc(14px + env(safe-area-inset-bottom)); }
+.head { grid-area: head; display: flex; align-items: center; gap: 10px; }
+.head .ttl { flex: 1; min-width: 0; line-height: 1.35; }
+.head .ttl b { display: block; font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.head .ttl span { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.prog { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 18px; }
+.prog svg { width: 46px; height: 54px; }
+.prog.hit svg { animation: gulp .5s var(--spring); }
+@keyframes gulp { 40% { transform: scale(1.22, .9) rotate(-7deg); } }
+
+.flask .liq { transition: transform .9s var(--out); }
+.flask .wave { animation: wave 2.6s linear infinite; }
+@keyframes wave { to { transform: translateX(-40px); } }
+.flask .bub { animation: bub 2.2s ease-in infinite; }
+@keyframes bub { 0% { transform: translateY(0); opacity: 0; } 25% { opacity: .85; } 100% { transform: translateY(-34px); opacity: 0; } }
+
+.board { grid-area: board; position: relative; min-height: 0; display: grid; place-items: center; perspective: 1000px; border-radius: 26px;
+  background: radial-gradient(90% 80% at 50% 0%, rgba(8,72,71,.95), rgba(4,40,43,.95)); box-shadow: inset 0 5px 14px rgba(0,0,0,.5), inset 0 -1.5px 0 rgba(190,255,240,.2), 0 1.5px 0 rgba(190,255,240,.1); }
+.grid { position: relative; direction: ltr; animation: tilt 1.1s var(--out) backwards; }
+@keyframes tilt { from { transform: rotateX(52deg) translateY(-30px) scale(.86); } }
+.tile { position: absolute; width: var(--s); height: var(--s); border-radius: calc(var(--s) * .2); display: grid; place-items: center; color: var(--ink);
+  background: linear-gradient(160deg, var(--ivory), var(--ivory-2)); --e: var(--ivory-edge);
+  box-shadow: inset 0 1.5px 0 #fff, 0 calc(var(--s) * .1) 0 var(--e), 0 calc(var(--s) * .2) calc(var(--s) * .2) rgba(0,0,0,.35);
+  animation: land .6s var(--spring) backwards; animation-delay: calc(var(--n) * 26ms + 120ms); transition: transform .16s var(--out), background-color .2s; }
+@keyframes land { from { transform: translateY(-130px) scale(1.5) rotate(18deg); opacity: 0; } }
+.tile::before { content: ''; position: absolute; inset: -2px; } /* مساحة لمس بلا فراغات */
+.tile .ch { font-size: calc(var(--s) * .58); font-weight: 800; line-height: 1; transform: translateY(-6%); }
+.tile .ch.in { animation: drop .26s var(--spring); }
+@keyframes drop { from { transform: translateY(-60%) scale(1.7); opacity: 0; } }
+.tile small { position: absolute; top: 3px; right: 4px; font-size: max(9px, calc(var(--s) * .25)); font-weight: 800; line-height: 1; opacity: .72; }
+.tile.word { background: linear-gradient(160deg, #e0fbf4, #a9e6da); --e: #4f9c92; }
+.tile.good { background: linear-gradient(160deg, #e4f8d0, #b9e592); --e: #6d9a47; }
+.tile.bad { background: linear-gradient(160deg, #ffe2da, #ffb3a3); --e: #bb5442; color: #8c1c0e; }
+.tile.lock { background: linear-gradient(160deg, var(--gl), var(--g) 60%); --e: var(--ge); color: #fff; box-shadow: inset 0 1.5px 0 rgba(255,255,255,.55), 0 calc(var(--s) * .1) 0 var(--e), 0 calc(var(--s) * .2) calc(var(--s) * .2) rgba(0,0,0,.35); }
+.tile.lock.word { filter: brightness(1.14); }
+.tile.act { background: linear-gradient(160deg, #ffe08a, var(--saffron)); --e: var(--saffron-edge); color: #3b2500; transform: translateY(-3px) scale(1.09); z-index: 3; }
+.tile.act::after { content: ''; position: absolute; inset: -4px; border-radius: calc(var(--s) * .26); border: 2.5px solid var(--saffron); animation: ring 1.5s ease-out infinite; pointer-events: none; }
+@keyframes ring { from { transform: scale(.94); opacity: .9; } to { transform: scale(1.3); opacity: 0; } }
+
+.clue { grid-area: clue; display: flex; align-items: stretch; gap: 8px; }
+.clue .nav { width: 44px; border-radius: 15px; display: grid; place-items: center; background: rgba(214,255,244,.1); flex: none; }
+.clue .nav:active { background: rgba(214,255,244,.24); }
+.clue .nav svg { width: 24px; height: 24px; }
+.clue .txt { flex: 1; min-width: 0; height: 76px; display: flex; align-items: center; gap: 11px; padding: 6px 12px; border-radius: 18px; text-align: start; color: var(--ink);
+  background: linear-gradient(var(--ivory), var(--ivory-2)); box-shadow: inset 0 2px 0 #fff, 0 4px 0 var(--ivory-edge); }
+.clue .num { width: 42px; flex: none; text-align: center; line-height: 1.2; font-size: 12.5px; font-weight: 700; color: #6b4a00; }
+.clue .num b { display: block; font-size: 24px; font-weight: 900; color: var(--ink); }
+.clue p { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.45; }
+.clue p span { font-size: 13.5px; font-weight: 600; color: #5b6b62; white-space: nowrap; }
+.clue p.sm { font-size: 14px; }
+.clue .txt.done { color: #fff; background: linear-gradient(170deg, var(--gl), var(--g) 55%); box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 4px 0 var(--ge); }
+.clue .done .num, .clue .done .num b { color: #fff; } .clue .done p { line-height: 1.32; } .clue .done p span { color: #fff; font-size: 13.5px; } .clue .done p b { font-size: 18px; font-weight: 900; }
+
+.keys { grid-area: keys; display: grid; gap: 7px; padding-top: 3px; }
+.kr { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 4px; direction: ltr; }
+.k { height: 45px; border-radius: 11px; font-size: 20px; font-weight: 700; line-height: 1; padding-bottom: 5px; background: linear-gradient(#22807b, #14605d); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.2), 0 3px 0 #042527; transition: transform .06s, box-shadow .06s; }
+.k:active { transform: translateY(3px) scale(1.06); background: var(--saffron); color: #3b2500; box-shadow: none; }
+.acts { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 9px; margin-top: 1px; }
+.acts .btn { min-height: 46px; border-radius: 15px; padding: 0 8px; box-shadow: inset 0 1.5px 0 rgba(255,255,255,.35), 0 4px 0 var(--eb, #042527); }
+.acts .gold { --eb: var(--saffron-edge); }
+.badge { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--saffron); color: #3b2500; font-size: 13px; line-height: 22px; }
+.badge:empty { display: none; }
+
+/* ── قائمة التعريفات: ورقة منزلقة على الهاتف، لوحة ثابتة على الشاشة الواسعة ── */
+.veil { position: fixed; inset: 0; background: rgba(2,24,26,.66); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.sheet { position: fixed; inset-inline: 0; bottom: 0; z-index: 41; max-height: 78vh; max-width: 640px; margin: 0 auto; overflow-y: auto; overscroll-behavior: contain; visibility: hidden;
+  padding: 10px 16px calc(24px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; color: var(--ink); background: var(--ivory); transform: translateY(102%); transition: transform .38s var(--out), visibility 0s .38s; }
+.open .veil { opacity: 1; pointer-events: auto; } .open .sheet { transform: none; visibility: visible; transition: transform .38s var(--out); }
+.sheet .x { position: sticky; top: 0; margin-inline-start: auto; width: 44px; height: 44px; border-radius: 14px; background: #eadcc0; display: grid; place-items: center; z-index: 1; }
+.sheet .x svg { width: 22px; }
+.sheet h2 { margin: 2px 4px 6px; font-size: 18px; font-weight: 900; } .sheet .x + div h2 { margin-top: -42px; line-height: 44px; }
+.it { width: 100%; display: flex; gap: 11px; align-items: center; text-align: start; padding: 8px 10px; min-height: 50px; border-radius: 14px; font-size: 15.5px; font-weight: 600; line-height: 1.5; }
+.it i { font-style: normal; font-weight: 900; width: 32px; height: 32px; border-radius: 10px; background: #eadcc0; display: grid; place-items: center; flex: none; }
+.it.sel { background: #ffe6a3; } .it.sel i { background: var(--saffron); }
+.it.ok i { background: var(--g); color: #fff; } .it.ok { color: #54665f; } .it i svg { width: 19px; }
+.sheet > div + div { margin-top: 14px; }
+
+/* ── رسائل ونوافذ (تستخدمها أدوات shared/otwo.js) ── */
+.toast { position: fixed; inset-inline: 14px; top: calc(9px + env(safe-area-inset-top)); z-index: 60; max-width: 520px; margin: 0 auto; padding: 12px 18px; border-radius: 17px; font-size: 16px; font-weight: 700; text-align: center;
+  color: var(--ink); background: var(--ivory); box-shadow: 0 5px 0 var(--ivory-edge), 0 18px 34px rgba(0,0,0,.4); transform: translateY(-30px) scale(.92); opacity: 0; pointer-events: none; transition: transform .3s var(--spring), opacity .2s; }
+.toast.show { transform: none; opacity: 1; }
+.modal-back { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 18px; background: rgba(2,24,26,.74); opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+.modal-back.show { opacity: 1; visibility: visible; transition: opacity .25s; }
+.modal { width: 100%; max-width: 420px; max-height: 92vh; overflow-y: auto; border-radius: 30px; padding: 22px 20px 26px; text-align: center; color: var(--ink); background: linear-gradient(var(--ivory), #f7ecd8); box-shadow: 0 8px 0 var(--ivory-edge), 0 30px 60px rgba(0,0,0,.5); transform: translateY(50px) scale(.86); transition: transform .45s var(--spring); }
+.show .modal { transform: none; }
+.modal .big { display: grid; place-items: center; } .modal .big svg { width: 118px; height: 138px; } .modal .big .sm { width: 74px; height: 74px; }
+.modal h2 { margin: 6px 0 8px; font-size: 25px; font-weight: 900; line-height: 1.45; }
+.modal p { margin: 7px 0; font-size: 16px; line-height: 1.7; }
+.modal .row { display: flex; flex-wrap: wrap; gap: 14px 11px; margin-top: 20px; } .modal .row .btn { flex: 1 1 40%; }
+.res { display: flex; gap: 10px; } .res div { flex: 1; border-radius: 17px; background: #eadcc0; padding: 8px; font-size: 14.5px; line-height: 1.5; } .res b { display: block; font-size: 24px; font-weight: 900; }
+.won { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin-top: 14px; } .won span { padding: 3px 13px; border-radius: 11px; color: #fff; background: var(--g); font-weight: 700; font-size: 15px; }
+
+/* ── شاشات قصيرة ── */
+@media (max-height: 700px) and (orientation: portrait) { .k { height: 40px; } .acts .btn { min-height: 44px; } .clue .txt { height: 72px; padding-block: 0; } .play { gap: 7px; } .hero { --u: min(10.5vw, 50px); } .kr { gap: 3px; } .keys { gap: 6px; } }
+/* ── هاتف بالعرض ── */
+@media (orientation: landscape) and (max-height: 600px) {
+  .play { max-width: none; grid-template: "board head" auto "board clue" auto "board keys" 1fr / minmax(0, 1fr) minmax(0, 1fr); padding-inline: 14px; } .k { height: 38px; } .keys { align-content: end; } .clue .txt { height: 72px; padding-block: 0; } .hero { --u: 42px; } }
+/* ── شاشات واسعة: التعريفات ظاهرة دائماً ── */
+@media (min-width: 960px) and (min-height: 601px) {
+  .play { max-width: 1180px; grid-template: "head head" auto "side board" minmax(0, 1fr) "side clue" auto "side keys" auto / 330px minmax(0, 1fr); column-gap: 18px; padding-block: 16px 22px; }
+  .veil, .sheet .x, #bList { display: none; } .sheet { grid-area: side; position: static; transform: none; visibility: visible; max-height: none; width: 100%; border-radius: 26px; padding: 18px 14px; } .sheet .x + div h2 { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.flask.dark > path { stroke: #0d3436; } .flask.dark > path:last-child { stroke: #fff; }
 </style>
 </head>
 <body>
-<div class="app" id="app"></div>
+<div class="scene" aria-hidden="true">
+  <svg class="hex" width="100%" height="100%"><defs><pattern id="hx" width="56" height="97" patternUnits="userSpaceOnUse"><path d="M28 0v16L56 32.500v32L28 81 0 64.500v-32L28 16M28 81v16" fill="none" stroke="#d6fff4" stroke-opacity=".13" stroke-width="1.500"/></pattern></defs><rect width="100%" height="100%" fill="url(#hx)"/></svg>
+  <svg class="mol" style="right:-44px;top:1%" width="140" viewBox="0 0 120 100"><g id="water"><path d="M60 42 26 72M60 42 94 72" stroke="#cfe9e2" stroke-width="9" stroke-linecap="round"/><circle cx="60" cy="40" r="25" fill="url(#br)"/><circle cx="25" cy="73" r="16" fill="url(#bw)"/><circle cx="95" cy="73" r="16" fill="url(#bw)"/></g></svg>
+  <svg class="mol" style="left:-40px;bottom:3%" width="130" viewBox="0 0 120 100"><use href="#water" transform="rotate(150 60 50)"/></svg>
+  <svg width="0" height="0"><defs><radialGradient id="br" cx=".35" cy=".3" r=".8"><stop stop-color="#ffb9a6"/><stop offset=".5" stop-color="#e2553d"/><stop offset="1" stop-color="#8e2415"/></radialGradient><radialGradient id="bw" cx=".35" cy=".3" r=".8"><stop stop-color="#fff"/><stop offset=".55" stop-color="#e6efe9"/><stop offset="1" stop-color="#8fb0a8"/></radialGradient></defs></svg>
+</div>
+<main id="app"></main>
+<canvas id="fx" aria-hidden="true"></canvas>
 <script src="../shared/otwo.js"></script>
 <script src="data.js"></script>
 <script>
 'use strict';
-/* كلمات متقاطعة عربية — اللغز يُبنى تلقائياً من بنك الكلمات (حتى 8 كلمات متقاطعة).
-   الشبكة من اليمين إلى اليسار: الكلمة الأفقية تُقرأ يميناً ← يساراً، والعمودية من أعلى لأسفل. */
+/* كلمات متقاطعة عربية — اللغز يُبنى تلقائياً من بنك الكلمات في data.js (حتى 8 كلمات متقاطعة).
+   الكلمة الأفقية تُقرأ من اليمين إلى اليسار، والعمودية من أعلى إلى أسفل. */
 const norm = (s) => String(s || '').replace(/[ً-ْـ\s]/g, '').replace(/[أإآ]/g, 'ا');
 const BANK = ((window.OTWO_DATA && window.OTWO_DATA.words) || [])
-  .map((w) => ({ word: norm(w.word), clue: w.clue || '', category: (w.category || '').trim() })).filter((w) => w.word.length >= 2);
+  .map((w) => ({ word: norm(w.word), show: String(w.word || '').trim(), clue: w.clue || '', category: (w.category || '').trim() })).filter((w) => w.word.length >= 2);
 const CATS = [...new Set(BANK.map((w) => w.category).filter(Boolean))].sort();
 const G = 20, MAXW = 8;
-const KEYS = ['ض ص ث ق ف غ ع ه خ ح ج', 'ش س ي ب ل ا ت ن م ك ط', 'ذ ء ؤ ر ى ة و ز ظ د ئ'];
-const app = OT.$('#app');
-let P, fill, act, cat = '', hints, seconds, timer, solved;
+const KEYS = ['ض ص ث ق ف غ ع ه خ ح ج', 'ش س ي ب ل ا ت ن م ك ط', 'ذ ئ ء ؤ ر ى ة و ز ظ د']; // نفس ترتيب لوحة مفاتيح الهاتف
+const $ = OT.$, el = OT.el, app = $('#app');
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let P, fill, act, cat = '', hints, seconds, timer, solved, tiles, locked, round = 0, heroStop = null, lastType = '';
+
+/* ── لون كل تصنيف: فاتح، أساسي، حافة (التصنيفات الجديدة تأخذ اللون التالي تلقائياً) ── */
+const GLAZE = [['#ea7f9c', '#c93a63', '#7d1b39'], ['#a487ee', '#7449cc', '#432480'], ['#5fb2f5', '#1f7fd0', '#0f4c86'], ['#f2985f', '#c9541a', '#7c2f08'], ['#6fc98a', '#26854a', '#12502a']];
+const glaze = (c) => { const g = GLAZE[Math.max(0, CATS.indexOf(c)) % GLAZE.length]; return { l: g[0], g: g[1], e: g[2] }; };
+const gvars = (c) => { const g = glaze(c); return `--gl:${g.l};--g:${g.g};--ge:${g.e}`; };
+const plural = (n, few, many) => n + ' ' + (n % 100 >= 3 && n % 100 <= 10 ? few : many);
+const letters = (n) => n === 2 ? 'حرفان' : plural(n, 'حروف', 'حرفًا');
+
+/* ── أيقونات ── */
+const ic = (d, x = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${x}</svg>`;
+const I = {
+  left: ic('<path d="m14.500 5-7 7 7 7"/>'), right: ic('<path d="m9.500 5 7 7-7 7"/>'), x: ic('<path d="M6 6l12 12M18 6 6 18"/>'), check: ic('<path d="m5 12.500 5 5L19.500 7"/>'),
+  menu: ic('<path d="M4 7h16M4 12h16M4 17h10"/>'), list: ic('<path d="M4 6.500h11M4 12h11M4 17.500h11M20 6.500h.01M20 12h.01M20 17.500h.01"/>'),
+  bulb: ic('<path d="M9 18h6M10 21.500h4M8.500 14.500a6 6 0 1 1 7 0c-.6.500-.8 1-.8 1.700H9.300c0-.7-.2-1.200-.8-1.700Z"/>'), del: ic('<path d="M9 5h11v14H9l-6-7 6-7ZM12 9.500l5 5M17 9.500l-5 5"/>'),
+  help: ic('<path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.200-1.500 2.300M12 18.500h.01"/>'),
+  on: ic('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500H4ZM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>'), off: ic('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500H4ZM16 9.500l5 5M21 9.500l-5 5"/>'),
+};
+const PIC = {
+  all: '<svg class="pic" viewBox="0 0 64 64"><g stroke="#0d3436" stroke-opacity=".12"><rect x="24" y="3" width="17" height="17" rx="4" fill="#7449cc"/><rect x="24" y="23" width="17" height="17" rx="4" fill="#ffc02e"/><rect x="24" y="43" width="17" height="17" rx="4" fill="#7449cc"/><rect x="4" y="23" width="17" height="17" rx="4" fill="#1f7fd0"/><rect x="44" y="23" width="17" height="17" rx="4" fill="#1f7fd0"/></g></svg>',
+  el: '<svg class="pic" viewBox="0 0 64 64"><rect x="7" y="10" width="50" height="50" rx="11" fill="#0008"/><rect x="7" y="5" width="50" height="50" rx="11" fill="#fffaf0"/><text direction="ltr" x="14" y="19" font-size="11" font-weight="800" fill="#c9541a">8</text><text x="32" y="43" text-anchor="middle" font-size="28" font-weight="900" fill="#0d3436">O</text></svg>',
+  atom: '<svg class="pic" viewBox="0 0 64 64"><g fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2"><circle cx="32" cy="32" r="17"/><circle cx="32" cy="32" r="28"/></g><circle cx="28" cy="30" r="6" fill="url(#br)"/><circle cx="36" cy="30" r="6" fill="url(#bw)"/><circle cx="32" cy="37" r="6" fill="url(#br)"/><g class="orbit"><circle cx="49" cy="32" r="4" fill="#ffc02e"/><circle cx="15" cy="32" r="4" fill="#ffc02e"/></g><g class="orbit o2"><circle cx="32" cy="4" r="4" fill="#ffc02e"/></g></svg>',
+  mol: '<svg class="pic" viewBox="0 0 120 100"><use href="#water"/></svg>',
+};
+const picFor = (c) => /ذر/.test(c) ? PIC.atom : /عنصر|عناصر|جدول/.test(c) ? PIC.el : /تفاعل|محلول|حمض|أحماض/.test(c) ? flask(.55, '#ffc02e', 'pic') : PIC.mol;
+
+/* ── الدورق: يمتلئ مع كل كلمة محلولة ── */
+let fid = 0;
+function flask(level, color, cls = '') {
+  const id = 'fk' + (++fid);
+  return `<svg class="flask ${cls}" viewBox="0 0 80 94" aria-hidden="true"><defs><clipPath id="${id}"><path d="M32 9v25L10 76c-3 6 1 12 8 12h44c7 0 11-6 8-12L48 34V9Z"/></clipPath></defs>
+    <g clip-path="url(#${id})"><path d="M0 0h80v94H0Z" fill="#dffaf2" fill-opacity=".2"/><g class="liq" style="transform:translateY(${flaskY(level)}px)"><path class="wave" d="M0 4q10-7 20 0t20 0 20 0 20 0 20 0 20 0V100H0Z" fill="${color}"/>
+    <g fill="#fff"><circle class="bub" cx="28" cy="44" r="3"/><circle class="bub" style="animation-delay:.8s" cx="44" cy="48" r="2.200"/><circle class="bub" style="animation-delay:1.500s" cx="54" cy="46" r="3"/></g></g></g>
+    <path d="M32 9v25L10 76c-3 6 1 12 8 12h44c7 0 11-6 8-12L48 34V9" fill="none" stroke="#eafff8" stroke-width="4" stroke-linejoin="round"/><path d="M27 7h26" stroke="#eafff8" stroke-width="6" stroke-linecap="round"/><path d="M22 70 32 50" stroke="#fff" stroke-opacity=".75" stroke-width="4" stroke-linecap="round"/></svg>`;
+}
+const flaskY = (l) => l <= 0 ? 96 : 84 - l * 62;
+
+/* ── جسيمات: قطرات تطير إلى الدورق + احتفال (الحلقة تعمل فقط عند وجود جسيمات) ── */
+const FX = (() => {
+  const cv = $('#fx'), x = cv.getContext('2d'); let ps = [], raf = 0, last = 0;
+  const size = () => { const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; x.setTransform(d, 0, 0, d, 0, 0); };
+  addEventListener('resize', size); size();
+  const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
+  function step(now) {
+    const dt = Math.min(.034, (now - last) / 1000); last = now; x.clearRect(0, 0, innerWidth, innerHeight);
+    ps = ps.filter((p) => {
+      p.t += dt; if (p.t < 0) return true; x.fillStyle = p.c;
+      if (p.to) { const k = Math.min(1, p.t / p.d), e = k * k * (3 - 2 * k), q = 1 - e;
+        const X = q * q * p.x + 2 * q * e * p.mx + e * e * p.to[0], Y = q * q * p.y + 2 * q * e * p.my + e * e * p.to[1], r = p.r * (1 - .35 * e);
+        x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.7)'; x.beginPath(); x.arc(X - r * .3, Y - r * .3, r * .28, 0, 7); x.fill();
+        if (k === 1) { p.end && p.end(); return false; } return true; }
+      p.vy += p.gr * dt; p.vx *= .99; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt;
+      const o = 1 - p.t / p.d; if (o <= 0 || p.y > innerHeight + 30) return false;
+      x.save(); x.globalAlpha = Math.min(1, o * 2); x.translate(p.x, p.y); x.rotate(p.a); x.scale(1, Math.cos(p.a * 1.7)); x.beginPath();
+      for (let i = 0; i < 6; i++) x.lineTo(p.r * Math.cos(i * 1.0472), p.r * Math.sin(i * 1.0472)); x.fill(); x.restore(); return true;
+    });
+    if (ps.length) raf = requestAnimationFrame(step); else { raf = 0; x.clearRect(0, 0, innerWidth, innerHeight); }
+  }
+  return {
+    fly(a, b, c, delay, end) { if (CALM) { end && end(); return; } ps.push({ x: a[0], y: a[1], to: b, mx: (a[0] + b[0]) / 2 + (Math.random() - .5) * 160, my: Math.min(a[1], b[1]) - 30, c, r: 8, d: .75, t: -delay, end }); run(); },
+    burst(X, Y, n, cs, pow = 300) { if (CALM) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = pow * (.3 + Math.random() * .8); ps.push({ x: X, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - pow * .7, gr: pow * 1.9, a: a, va: (Math.random() - .5) * 12, r: 3 + Math.random() * 6, c: OT.pick(cs), d: 1 + Math.random() * 1.4, t: 0 }); } run(); },
+    clear() { ps = []; },
+  };
+})();
 
 /* ── بناء اللغز (نفس خوارزمية التطبيق) ── */
 function build(pool) {
@@ -93,84 +323,130 @@ function build(pool) {
   return { words, rows: r1 - r0 + 1, cols: c1 - c0 + 1, sol, nums };
 }
 
+/* نبني عدة ألغاز ونختار الأكثر كلمات، ثم الذي تكون خاناته أكبر على هذه الشاشة */
+function bestPuzzle(pool, w, h) {
+  let best = null, score = -1; const t0 = performance.now();
+  for (let t = 0; t < 400 && (t < 30 || performance.now() - t0 < 90); t++) {
+    const p = build(pool); if (!p) return null;
+    const sc = p.words.length * 1000 + Math.min(58, w / p.cols, h / p.rows);
+    if (sc > score) { score = sc; best = p; }
+  }
+  return best;
+}
+
+/* ═══ شاشة البداية ═══ */
+const HELP = ['اضغط خانة أو تعريفًا لاختيار كلمة، ثم اكتبها بالحروف في الأسفل.',
+  'الأفقي يُكتب من اليمين إلى اليسار، والعمودي من أعلى إلى أسفل.',
+  'عند التقاطع، اضغط الخانة نفسها مرة ثانية للتبديل بين الكلمتين.',
+  'كل كلمة صحيحة تلوّن بلاطاتها وتصبّ في الدورق. املأه لتفوز!'];
+const help = () => OT.modal({ icon: flask(.6, '#1f7fd0', 'dark'), title: 'كيف ألعب؟', lines: HELP, buttons: [{ label: 'فهمت', cls: 'gold' }] });
+
+function sculpture() { // «كيمياء» تتقاطع مع «حمض» و«ذرات» — مكعبات ثلاثية الأبعاد
+  const A = ['#fffdf7', '#fffaf0', '#efdfc0', '#c4a878', '#a98c5c', '#0d3436'], B = ['#8fcbfa', '#5fb2f5', '#1f7fd0', '#125a9b', '#0f4c86', '#fff'], C = ['#ffe9a8', '#ffd564', '#ffb81c', '#c98500', '#a96c00', '#3b2500'], D = ['#f3a5ba', '#ea7f9c', '#c93a63', '#8f2747', '#7d1b39', '#fff'];
+  const L = [...[...'كيمياء'].map((c, i) => [c, 5 - i, 2, i === 2 || i === 4 ? C : A]), ['ح', 3, 1, B], ['ض', 3, 3, B], ['ذ', 1, 0, D], ['ر', 1, 1, D], ['ت', 1, 3, D]];
+  const s = el('div', { class: 'sculpt' });
+  L.forEach(([c, x, y, k], n) => s.appendChild(el('div', { class: 'cube', style: `left:calc(var(--u)*${x});top:calc(var(--u)*${y});--c0:${k[0]};--c1:${k[1]};--c2:${k[2]};--c3:${k[3]};--c4:${k[4]};--t:${k[5]};--fx:${(x - 2.5) * 130}px;--fy:${(y - 1.5) * 170 - 120}px;animation-delay:${n * 55}ms` },
+    `<i class="b"></i><i class="l"></i><i class="r"></i><i class="t"></i><i class="f">${c}</i>`)));
+  return s;
+}
+function heroMotion(box, s) {
+  let rx = -16, ry = 24, tx = 0, ty = 0, drag = null, raf, on = true;
+  const frame = (t) => { if (!on) return;
+    if (!drag) { tx *= .96; ty *= .96; }
+    const gx = -15 + Math.sin(t / 1900) * 5 + ty, gy = Math.sin(t / 2600) * 25 + tx;
+    rx += (gx - rx) * .09; ry += (gy - ry) * .09; s.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; raf = requestAnimationFrame(frame); };
+  box.onpointerdown = (e) => { drag = [e.clientX - tx * 2.4, e.clientY + ty * 2.4]; };
+  const mv = (e) => { if (drag) { tx = OT.clamp((e.clientX - drag[0]) / 2.4, -62, 62); ty = OT.clamp((drag[1] - e.clientY) / 2.4, -35, 35); } }, up = () => { drag = null; };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  if (CALM) s.style.transform = 'rotateX(-16deg) rotateY(22deg)'; else raf = requestAnimationFrame(frame);
+  return () => { on = false; cancelAnimationFrame(raf); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+}
+function iconBtn(icon, label, fn) { const b = el('button', { class: 'ib', 'aria-label': label }, icon); b.onclick = () => fn(b); return b; }
+
 function menu() {
-  clearInterval(timer);
+  round++; clearInterval(timer); FX.clear(); P = null; window.onkeydown = null; document.body.className = '';
+  if (heroStop) heroStop();
   app.innerHTML = '';
-  app.appendChild(OT.topbar('كلمات متقاطعة', HELP));
-  if (BANK.length < 4) { app.insertAdjacentHTML('beforeend', '<div class="card center muted">لا توجد كلمات كافية. أضِف 4 كلمات على الأقل في ملف data.js.</div>'); return; }
-  app.insertAdjacentHTML('beforeend', `<div class="center" style="padding:14px 0"><div style="font-size:56px">🧩</div>
-    <p class="muted" style="margin:6px 0 14px">اختر تصنيفاً، ويُبنى لك لغز جديد في كل مرة</p></div><div class="cats" id="cats"></div>`);
-  const add = (label, value, n) => { const b = OT.el('button', { class: 'btn' + (value ? ' ghost' : ' gold') }, `${OT.esc(label)} <span style="opacity:.7">(${n})</span>`);
-    b.onclick = () => n >= 4 ? start(value) : OT.toast('هذا التصنيف يحتاج 4 كلمات على الأقل.', 'bad'); OT.$('#cats').appendChild(b); };
+  const m = el('div', { class: 'menu' }), top = el('div', { class: 'mtop' }), hero = el('div', { class: 'hero', 'aria-hidden': 'true' }), s = sculpture();
+  top.append(iconBtn(OT.sfx.muted ? I.off : I.on, 'الصوت', (b) => { b.innerHTML = OT.sfx.toggle() ? I.off : I.on; }), iconBtn(I.help, 'كيف ألعب؟', help));
+  hero.appendChild(s); m.append(top, hero); app.appendChild(m); heroStop = heroMotion(hero, s);
+  m.insertAdjacentHTML('beforeend', '<h1>كلمات متقاطعة</h1>');
+  if (BANK.length < 4) { m.insertAdjacentHTML('beforeend', '<p class="empty">لا توجد كلمات كافية. أضِف 4 كلمات على الأقل في ملف data.js.</p>'); return; }
+  m.insertAdjacentHTML('beforeend', '<p class="sub">اختر تصنيفًا، ولك لغز جديد في كل مرة</p>');
+  const box = el('div', { class: 'cats' }); m.appendChild(box);
+  const add = (label, value, n) => {
+    const b = el('button', { class: 'cat' + (value ? '' : ' all'), style: value ? gvars(value) : '' }, `${value ? picFor(value) : PIC.all}<div><b>${OT.esc(label)}</b><span>${plural(n, 'كلمات', 'كلمة')}</span></div><div class="go">${I.left}</div>`);
+    b.onclick = () => { if (n < 4) return OT.toast('هذا التصنيف يحتاج 4 كلمات على الأقل.', 'bad'); OT.sfx.ok(); start(value); }; box.appendChild(b); };
   add('كل التصنيفات', '', BANK.length);
   for (const c of CATS) add(c, c, BANK.filter((w) => w.category === c).length);
 }
-const HELP = ['اضغط على خانة أو على تعريف لاختيار كلمة، ثم اكتب بالحروف في الأسفل.',
-  'الكلمة الأفقية تُكتب من اليمين إلى اليسار، والعمودية من أعلى إلى أسفل.',
-  'اضغط الخانة نفسها مرة ثانية للتبديل بين الأفقي والعمودي عند التقاطع.',
-  '«تحقّق» يلوّن الصحيح والخطأ، و«تلميح» يكشف حرف الخانة المحدّدة.'];
 
+/* ═══ اللعب ═══ */
+function options() {
+  OT.modal({ title: 'خيارات اللغز', buttons: [{ label: 'متابعة اللعب', cls: 'gold' }, { label: 'لغز جديد', onClick: () => start(cat) }, { label: 'التصنيفات', onClick: menu },
+    { label: OT.sfx.muted ? 'تشغيل الصوت' : 'كتم الصوت', keep: true, onClick: () => { OT.sfx.toggle(); options(); } }, { label: 'كيف ألعب؟', keep: true, onClick: help }] });
+}
 function start(c) {
-  cat = c;
-  const pool = c ? BANK.filter((w) => w.category === c) : BANK;
-  let best = null;
-  for (let t = 0; t < 30; t++) { const p = build(pool); if (p && (!best || p.words.length > best.words.length)) best = p; if (best && best.words.length >= Math.min(MAXW, pool.length)) break; }
-  P = best; fill = {}; hints = 0; seconds = 0; solved = false; act = { w: 0, i: 0 };
-  app.innerHTML = '';
-  app.appendChild(OT.topbar(c || 'كلمات متقاطعة', HELP));
-  app.insertAdjacentHTML('beforeend', `
-    <div class="stats"><div class="stat"><b id="sD">0</b><span>كلمات محلولة</span></div><div class="stat"><b id="sT">0 ث</b><span>الوقت</span></div>
-      <div class="stat"><b id="sH">0</b><span>تلميحات</span></div></div>
-    <div class="gridwrap"><div class="grid" id="grid"></div></div>
-    <div class="clue" id="clue"></div>
-    <div class="kb" id="kb"></div>
-    <div class="row" style="margin-bottom:12px"><button class="btn green" id="bChk">✔ تحقّق</button><button class="btn ghost" id="bHint">💡 تلميح</button>
-      <button class="btn ghost" id="bDel">⌫ مسح</button></div>
-    <div class="card"><div class="clues"><div><h4>⬅ أفقي</h4><div id="cH"></div></div><div><h4>⬇ عمودي</h4><div id="cV"></div></div></div></div>
-    <div class="row"><button class="btn ghost" id="bMenu">◀ التصنيفات</button><button class="btn" id="bNew">🔀 لغز جديد</button></div>`);
-  for (const row of KEYS) { const kr = OT.el('div', { class: 'kr' });
-    for (const ch of row.split(' ')) { const k = OT.el('button', { class: 'k' }, ch); k.onclick = () => type(ch); kr.appendChild(k); }
-    OT.$('#kb').appendChild(kr); }
-  OT.$('#bChk').onclick = checkAll; OT.$('#bHint').onclick = hint; OT.$('#bDel').onclick = back;
-  OT.$('#bMenu').onclick = menu; OT.$('#bNew').onclick = () => start(cat);
-  timer = setInterval(() => { if (!solved) { seconds++; OT.$('#sT').textContent = OT.fmtTime(seconds); } }, 1000);
-  window.onkeydown = (e) => { if (e.key === 'Backspace') { e.preventDefault(); back(); } else if (/^[ء-ي]$/.test(e.key)) type(e.key); };
+  round++; clearInterval(timer); FX.clear(); if (heroStop) { heroStop(); heroStop = null; }
+  cat = c; fill = {}; hints = 0; seconds = 0; solved = false; act = { w: 0, i: 0 }; locked = {}; lastType = '';
+  document.body.className = 'playing';
+  app.innerHTML = `<div class="play" id="play"><header class="head"><button class="ib" id="bOpt" aria-label="خيارات اللغز">${I.menu}</button>
+      <div class="ttl"><b>${OT.esc(c || 'كل التصنيفات')}</b><span id="sT">0:00</span></div><div class="prog" id="prog">${flask(0, '#ffc02e')}<span id="sD"></span></div>
+      <button class="ib" id="bList" aria-label="كل التعريفات">${I.list}</button></header>
+    <section class="board" id="board"></section>
+    <div class="clue"><button class="nav" id="bPrev" aria-label="الكلمة السابقة">${I.right}</button><button class="txt" id="clue"></button><button class="nav" id="bNext" aria-label="الكلمة التالية">${I.left}</button></div>
+    <div class="keys" id="kb"></div><div class="veil" id="veil"></div>
+    <aside class="sheet" id="sheet"><button class="x" id="bX" aria-label="إغلاق التعريفات">${I.x}</button><div><h2>أفقي</h2><div id="cH"></div></div><div><h2>عمودي</h2><div id="cV"></div></div></aside></div>`;
+  for (const row of KEYS) { const kr = el('div', { class: 'kr' }); for (const ch of row.split(' ')) { const k = el('button', { class: 'k' }, ch); k.onclick = () => type(ch); kr.appendChild(k); } $('#kb').appendChild(kr); }
+  $('#kb').insertAdjacentHTML('beforeend', `<div class="acts"><button class="btn gold" id="bChk">${I.check} تحقّق</button><button class="btn ghost" id="bHint">${I.bulb} تلميح <span class="badge" id="sH"></span></button><button class="btn ghost" id="bDel">${I.del} مسح</button></div>`);
+  const sheet = (o) => $('#play').classList.toggle('open', o);
+  $('#bChk').onclick = checkAll; $('#bHint').onclick = hint; $('#bDel').onclick = back; $('#bOpt').onclick = options;
+  $('#bList').onclick = $('#clue').onclick = () => sheet(true); $('#bX').onclick = $('#veil').onclick = () => sheet(false);
+  $('#bNext').onclick = () => go(1); $('#bPrev').onclick = () => go(-1);
+  const bd = $('#board').getBoundingClientRect();
+  P = bestPuzzle(c ? BANK.filter((w) => w.category === c) : BANK, bd.width - 20, bd.height - 26);
+  const g = el('div', { class: 'grid', id: 'grid' }); tiles = {};
+  for (const k of Object.keys(P.sol)) { const [r, cc] = k.split(',').map(Number);
+    const t = el('button', { class: 'tile', style: `--n:${r + cc}`, 'aria-label': `صف ${r + 1} عمود ${cc + 1}` }, (P.nums[k] ? `<small>${P.nums[k]}</small>` : '') + '<span class="ch"></span>');
+    t.onclick = () => pick(r, cc); tiles[k] = t; g.appendChild(t); }
+  $('#board').appendChild(g);
+  timer = setInterval(() => { if (!solved && !document.hidden) { seconds++; $('#sT').textContent = clock(); } }, 1000);
+  window.onkeydown = (e) => { if ($('.modal-back.show')) return; if (e.key === 'Backspace') { e.preventDefault(); back(); } else if (e.key === 'Escape') sheet(false); else if (/^[ء-ي]$/.test(e.key)) type(e.key); };
   layout(); draw();
 }
+const clock = () => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 function layout() {
-  const s = Math.floor(Math.min((Math.min(app.clientWidth, 560) - 4) / P.cols, 46)) - 3;
-  const g = OT.$('#grid'); g.style.setProperty('--s', Math.max(18, s) + 'px'); g.style.gridTemplateColumns = `repeat(${P.cols}, var(--s))`;
+  const b = $('#board'), g = $('#grid'); if (!P || !g) return;
+  const u = Math.min(58, Math.floor(Math.min((b.clientWidth - 16) / P.cols, (b.clientHeight - 22) / P.rows))), gap = u > 30 ? 4 : 3;
+  g.style.cssText = `--s:${u - gap}px;width:${u * P.cols - gap}px;height:${u * P.rows - gap}px`;
+  for (const k in tiles) { const [r, c] = k.split(',').map(Number); tiles[k].style.top = r * u + 'px'; tiles[k].style.left = (P.cols - 1 - c) * u + 'px'; } // العمود 0 في أقصى اليمين
 }
-window.addEventListener('resize', () => { if (P && OT.$('#grid')) layout(); });
+addEventListener('resize', layout);
 const key = (r, c) => r + ',' + c;
 const wordOk = (w) => w.cells.every(([r, c], i) => norm(fill[key(r, c)]) === w.L[i]);
-function draw(marks) {
-  const g = OT.$('#grid'), W = P.words[act.w], cur = W.cells[act.i];
-  g.innerHTML = '';
-  for (let r = 0; r < P.rows; r++) for (let c = 0; c < P.cols; c++) {
-    const k = key(r, c);
-    if (!P.sol[k]) { g.appendChild(OT.el('div', { class: 'c' })); continue; }
-    let cls = 'c on';
-    if (W.cells.some(([a, b]) => a === r && b === c)) cls += ' word';
-    if (cur[0] === r && cur[1] === c) cls += ' act';
-    if (marks && fill[k]) cls += norm(fill[k]) === P.sol[k] ? ' good' : ' bad';
-    const d = OT.el('div', { class: cls }, (P.nums[k] ? `<small>${P.nums[k]}</small>` : '') + (fill[k] || ''));
-    d.onclick = () => pick(r, c);
-    g.appendChild(d);
-  }
-  OT.$('#clue').innerHTML = `<b style="color:var(--accent)">${W.n} ${W.d === 'h' ? 'أفقي' : 'عمودي'}:</b> ${OT.esc(W.w.clue)} <span class="muted">(${W.L.length} حروف)</span>`;
-  for (const [id, d] of [['#cH', 'h'], ['#cV', 'v']]) {
-    const box = OT.$(id); box.innerHTML = '';
-    P.words.forEach((w, n) => { if (w.d !== d) return;
-      const it = OT.el('div', { class: 'i' + (n === act.w ? ' sel' : '') + (wordOk(w) ? ' done' : '') }, `<b>${w.n}.</b> ${OT.esc(w.w.clue)}`);
-      it.onclick = () => { act = { w: n, i: firstEmpty(w) }; OT.sfx.tap(); draw(); }; box.appendChild(it); });
-  }
-  OT.$('#sD').textContent = `${P.words.filter(wordOk).length} / ${P.words.length}`; OT.$('#sH').textContent = hints;
-}
 const firstEmpty = (w) => { const i = w.cells.findIndex(([r, c]) => !fill[key(r, c)]); return i < 0 ? 0 : i; };
+
+function draw(marks) {
+  const W = P.words[act.w], cur = key(...W.cells[act.i]), inW = new Set(W.cells.map(([r, c]) => key(r, c)));
+  for (const k in tiles) {
+    const t = tiles[k], ch = t.lastChild, v = fill[k] || '';
+    if (ch.textContent !== v) { ch.textContent = v; ch.classList.remove('in'); if (v) { void ch.offsetWidth; ch.classList.add('in'); } }
+    t.className = 'tile' + (inW.has(k) ? ' word' : '') + (marks && v && !locked[k] ? (norm(v) === P.sol[k] ? ' good' : ' bad') : '') + (locked[k] ? ' lock' : '') + (k === cur && !solved ? ' act' : '');
+  }
+  const ok = wordOk(W), box = $('#clue'); box.className = 'txt' + (ok ? ' done' : ''); box.style.cssText = gvars(W.w.category);
+  const long = W.w.clue.length > 34 ? ' class="sm"' : '';
+  box.innerHTML = `<div class="num"><b>${W.n}</b>${W.d === 'h' ? 'أفقي' : 'عمودي'}</div>` + (ok ? `<p class="sm"><b>${OT.esc(W.w.show)}</b><br><span style="white-space:normal">${OT.esc(W.w.clue)}</span></p>` : `<p${long}>${OT.esc(W.w.clue)} <span>(${letters(W.L.length)})</span></p>`);
+  for (const [id, d] of [['#cH', 'h'], ['#cV', 'v']]) {
+    const list = $(id); list.innerHTML = '';
+    P.words.forEach((w, n) => { if (w.d !== d) return; const o = wordOk(w);
+      const it = el('button', { class: 'it' + (n === act.w ? ' sel' : '') + (o ? ' ok' : ''), style: gvars(w.w.category) }, `<i>${o ? I.check : w.n}</i><span>${o ? `<b>${OT.esc(w.w.show)}:</b> ` : ''}${OT.esc(w.w.clue)}</span>`);
+      it.onclick = () => { act = { w: n, i: firstEmpty(w) }; OT.sfx.tap(); $('#play').classList.remove('open'); draw(); }; list.appendChild(it); });
+  }
+  $('#sD').textContent = `${P.words.filter(wordOk).length}/${P.words.length}`; $('#sH').textContent = hints || '';
+}
+function go(step) { const n = P.words.length; act.w = (act.w + step + n) % n; act.i = firstEmpty(P.words[act.w]); OT.sfx.tap(); draw(); }
 function pick(r, c) {
   const hits = P.words.map((w, n) => [n, w.cells.findIndex(([a, b]) => a === r && b === c)]).filter(([, i]) => i >= 0);
-  if (!hits.length) return;
   const cur = P.words[act.w].cells[act.i], same = cur[0] === r && cur[1] === c;
   let h = hits.find(([n]) => n === act.w);
   if (!h || (same && hits.length > 1)) h = hits.find(([n]) => n !== act.w) || hits[0];
@@ -178,35 +454,61 @@ function pick(r, c) {
 }
 function type(ch) {
   if (solved) return;
-  const W = P.words[act.w], [r, c] = W.cells[act.i];
-  fill[key(r, c)] = ch; OT.sfx.tap();
-  if (act.i < W.cells.length - 1) act.i++;
-  draw();
-  if (Object.keys(P.sol).every((k) => norm(fill[k]) === P.sol[k])) win();
-}
-function back() {
-  const W = P.words[act.w], [r, c] = W.cells[act.i];
-  if (fill[key(r, c)]) delete fill[key(r, c)];
-  else if (act.i > 0) { act.i--; const [a, b] = W.cells[act.i]; delete fill[key(a, b)]; }
-  draw();
+  const W = P.words[act.w]; let k = key(...W.cells[act.i]);
+  if (locked[k] && ch !== P.sol[k]) { // الخانة محلولة: نكتب في أول خانة مفتوحة بعدها
+    const j = W.cells.findIndex(([r, c], i) => i > act.i && !locked[key(r, c)]); if (j < 0) return; act.i = j; k = key(...W.cells[j]); }
+  if (!locked[k]) fill[k] = ch;
+  OT.sfx.tap(); advance();
 }
 function hint() {
-  const W = P.words[act.w], [r, c] = W.cells[act.i];
-  fill[key(r, c)] = P.sol[key(r, c)]; hints++; OT.sfx.ok();
-  if (act.i < W.cells.length - 1) act.i++;
-  draw();
-  if (Object.keys(P.sol).every((k) => norm(fill[k]) === P.sol[k])) win();
+  if (solved) return;
+  const W = P.words[act.w]; let k = key(...W.cells[act.i]);
+  if (norm(fill[k]) === P.sol[k]) { const j = W.cells.findIndex(([r, c]) => norm(fill[key(r, c)]) !== P.sol[key(r, c)]); if (j < 0) return OT.toast('هذه الكلمة محلولة. اختر كلمة أخرى.'); act.i = j; k = key(...W.cells[j]); }
+  fill[k] = P.sol[k]; hints++; OT.sfx.ok(); advance();
+}
+function advance() {
+  const W = P.words[act.w]; if (act.i < W.cells.length - 1) act.i++;
+  const fresh = P.words.filter((w) => !w.done && wordOk(w));
+  fresh.forEach(celebrate); draw();
+  if (P.words.every(wordOk)) return win();
+  if (wordOk(W)) { const id = round, w0 = act.w; setTimeout(() => { if (id === round && !solved && act.w === w0 && wordOk(P.words[w0])) { const n = P.words.length; for (let s = 1; s < n; s++) { const j = (w0 + s) % n; if (!wordOk(P.words[j])) { act = { w: j, i: firstEmpty(P.words[j]) }; draw(); break; } } } }, 1700); }
+}
+function back() {
+  if (solved) return;
+  const W = P.words[act.w]; let k = key(...W.cells[act.i]);
+  if (fill[k] && !locked[k]) delete fill[k];
+  else if (act.i > 0) { act.i--; k = key(...W.cells[act.i]); if (!locked[k]) delete fill[k]; }
+  OT.sfx.tap(); draw();
+}
+const mid = (n) => { const b = n.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+
+/* لحظة حلّ كلمة: تنقلب البلاطات بلون التصنيف، وتطير منها قطرات تملأ الدورق */
+function celebrate(w) {
+  w.done = true; const g = glaze(w.w.category), id = round, target = mid($('#prog svg')), total = P.words.filter((x) => x.done).length; target[1] -= 16;
+  setTimeout(() => OT.sfx.ok(), 60);
+  w.cells.forEach(([r, c], i) => { const k = key(r, c), t = tiles[k]; locked[k] = 1; t.style.setProperty('--gl', g.l); t.style.setProperty('--g', g.g); t.style.setProperty('--ge', g.e);
+    if (!CALM) t.animate([{ transform: 'none' }, { transform: 'translateY(-16px) rotateX(180deg) scale(1.12)', offset: .5 }, { transform: 'rotateX(360deg)' }], { duration: 620, delay: i * 70, easing: 'cubic-bezier(.3,.7,.3,1)' });
+    FX.fly(mid(t), target, g.l, .25 + i * .07, i === w.cells.length - 1 ? () => { if (id !== round) return; pour(total / P.words.length); } : null); });
+}
+function pour(level) {
+  const p = $('#prog'); if (!p) return; $('.liq', p).style.transform = `translateY(${flaskY(level)}px)`; p.classList.remove('hit'); void p.offsetWidth; p.classList.add('hit');
 }
 function checkAll() {
+  if (solved) return;
   draw(true);
-  const done = P.words.filter(wordOk).length;
-  if (done === P.words.length) return win();
-  OT.toast(done ? `أحسنت! ${done} من ${P.words.length} كلمات صحيحة. واصل المحاولة.` : 'بعض الكلمات تحتاج مراجعة. واصل المحاولة.', done ? 'ok' : '');
+  const wrong = Object.keys(P.sol).filter((k) => fill[k] && norm(fill[k]) !== P.sol[k]).length, any = Object.keys(fill).length;
+  OT.toast(!any ? 'اكتب بعض الحروف أولًا، ثم تحقّق.' : wrong ? 'الحروف الحمراء تحتاج مراجعة.' : 'كل ما كتبته صحيح. واصل!', wrong ? 'bad' : 'ok');
 }
 function win() {
-  if (solved) return; solved = true; clearInterval(timer); draw(true); OT.sfx.win(); OT.confetti();
-  OT.modal({ icon: '🏆', title: 'أكملت كل الكلمات بشكل صحيح!', lines: [`الزمن: <b>${OT.fmtTime(seconds)}</b>`, `التلميحات المستخدمة: <b>${hints}</b>`],
-    buttons: [{ label: 'القائمة', cls: 'ghost', onClick: menu }, { label: 'لغز جديد', cls: 'gold', onClick: () => start(cat) }] });
+  if (solved) return; solved = true; clearInterval(timer); draw(); const id = round;
+  setTimeout(() => { if (id !== round) return; OT.sfx.win();
+    if (!CALM) Object.keys(tiles).forEach((k) => { const [r, c] = k.split(',').map(Number); tiles[k].animate([{ transform: 'none' }, { transform: 'translateY(-20px) scale(1.1)' }, { transform: 'none' }], { duration: 460, delay: (r + c) * 45, easing: 'ease-in-out' }); });
+    const f = mid($('#prog svg')); FX.burst(f[0], f[1] - 20, 46, ['#ffc02e', '#ffe08a', '#fffaf0', '#5fb2f5', '#ea7f9c'], 330); }, 1250);
+  setTimeout(() => { if (id !== round) return;
+    OT.modal({ icon: flask(1, '#ffc02e', 'dark'), title: 'امتلأ الدورق، أكملت اللغز!',
+      html: `<div class="res"><div><b>${clock()}</b>الزمن</div><div><b>${hints}</b>تلميحات</div></div><div class="won">${P.words.map((w) => `<span style="${gvars(w.w.category)}">${OT.esc(w.w.show)}</span>`).join('')}</div>`,
+      buttons: [{ label: 'لغز جديد', cls: 'gold', onClick: () => start(cat) }, { label: 'التصنيفات', onClick: menu }] });
+    FX.burst(innerWidth / 2, innerHeight * .3, 90, ['#ffc02e', '#ffe08a', '#fffaf0', '#5fb2f5', '#ea7f9c', '#a487ee'], 470); }, CALM ? 300 : 2500);
 }
 menu();
 </script>
