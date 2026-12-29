@@ -144,6 +144,9 @@ const head = new THREE.Group(), jaw = new THREE.Group(), eyes = []; scene.add(he
 }
 const tongue = new THREE.Group(); { const m = std('#e0284a', { roughness: .35 }), b = (w, l, x, z, r) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, .025, l), m); q.position.set(x, 0, z); q.rotation.y = r; tongue.add(q); }; b(.06, .4, 0, .2, 0); b(.045, .2, .05, .47, .5); b(.045, .2, -.05, .47, -.5); tongue.position.set(0, .0, .7); head.add(tongue); }
 
+/* سهمان على الأرض بجانب الرأس: أزرق = لمسة اليسار، برتقالي = لمسة اليمين */
+const guide = new THREE.Group(); { const sh = new THREE.Shape(); [[0, .34], [.34, 0], [.13, 0], [.13, -.3], [-.13, -.3], [-.13, 0], [-.34, 0]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y)); const g = new THREE.ShapeGeometry(sh);
+  for (const [k, sd, c] of [['L', 1, '#1677d2'], ['R', -1, '#f2590f']]) { const w = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#fffaf0', toneMapped: false, transparent: true, depthWrite: false })), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, toneMapped: false, transparent: true, depthWrite: false })), a = new THREE.Group(); w.scale.setScalar(1.36); w.position.z = -.01; w.renderOrder = 1; m.renderOrder = 2; const f = new THREE.Group(); f.add(w, m); f.rotation.set(-Math.PI / 2, 0, -sd * Math.PI / 2); a.add(f); a.userData.sd = sd; guide.add(a); guide.userData[k] = a; } guide.userData.l = guide.userData.r = 0; guide.visible = false; scene.add(guide); }
 let cells = [], len = 4, vis = 4, bands = [], bulges = [], travelled = 0, mood = 'ok', gape = 0, dead = 0;
 const P0 = [0, 0], T0 = [0, 0];
 function at(s, o) { // نقطة على المسار الناعم: s = البعد عن أول خلية
@@ -233,7 +236,7 @@ function start(m) {
   mode = m; clearItems(); show('hud'); $('#goal').style.display = m === 'mission' ? '' : 'none'; $('#hearts').hidden = m !== 'mission'; $('#sB').style.display = m === 'mission' ? 'none' : '';
   $('#goal').innerHTML = 'التقط رمز العنصر<b>…</b>'; W = innerWidth; H = innerHeight; boardFor(); resize(); goalView = 1;
   const y = R >> 1, x = C >> 1; cells = []; for (let i = 0; i < 9; i++) cells.push({ x: x - i, y }); len = vis = 5; bands = []; bulges = []; travelled = 0; mood = 'ok'; dead = 0; gape = 0; dir = 'right'; queue = []; alpha = 0; score = 0; hearts = 3; got = []; eaten = 0; target = null; pend = null; speed = 330;
-  $('#info').innerHTML = 'اسحب بإصبعك على الشاشة أو استخدم الأسهم لتوجيه الثعبان.'; m === 'mission' ? newGoal() : fillFree(); hud(); countdown(1.1);
+  $('#info').innerHTML = 'المس يمين الشاشة أو يسارها ليلف الثعبان، أو استخدم الأسهم.'; m === 'mission' ? newGoal() : fillFree(); hud(); countdown(1.1);
 }
 function countdown(wait = .1) { state = 'count'; cnt = 4; cntT = -wait; }
 function turn(d) { if (state !== 'play' && state !== 'count') return; const last = queue.length ? queue[queue.length - 1] : dir; if (d === last || d === OPP[last] || queue.length > 1) return; queue.push(d); snd.turn(); }
@@ -263,7 +266,7 @@ function panel(html, btns, two) { $('#panel').innerHTML = html + `<div class="ac
 const HEART = '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2.500 12 2.500 8.300 2.500 5.300 4.800 3 7.600 3 9.400 3 11 3.900 12 5.400 13 3.900 14.600 3 16.400 3c2.800 0 5.100 2.300 5.100 5.300C21.500 12 19 15.500 12 21Z"/></svg>'; $('#hearts').innerHTML = HEART.repeat(3);
 function hud(bump) { const s = $('#sScore'); s.textContent = score; $('#sBest').textContent = Math.max(best(mode), score); if (bump) { s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); } [...$('#hearts').children].forEach((h, i) => h.classList.toggle('off', i >= hearts)); }
 function info(el, ok) { const n = $('#info'); n.innerHTML = `<div class="t"><span class="sym" style="background:${el.color}">${el.sym}</span><div>${ok ? '' : '<span class="no">هذا</span> '}<b>${el.ar}</b><div class="ltr">${el.en}</div></div></div><div>العدد الذري ${el.z}، ${el.fam}</div>`; n.classList.remove('new'); void n.offsetWidth; n.classList.add('new'); }
-function help() { panel('<h2>كيف ألعب؟</h2><p><b>مهمة العناصر:</b> اقرأ اسم العنصر أو عدده الذري، ثم التقط رمزه الصحيح. لديك 3 محاولات خاطئة.</p><p><b>لعب حر:</b> التقط ما تشاء. نقاط كل عنصر = عدده الذري × 10.</p><p>لون البلاطة يدل على عائلة العنصر، ويبقى حلقةً على جسم الثعبان. لا تصطدم بالصخور ولا بجسمك!</p>', [['فهمت', () => $('#pop').classList.remove('on'), 1]]); }
+function help() { panel('<h2>كيف ألعب؟</h2><p><b>مهمة العناصر:</b> اقرأ اسم العنصر أو عدده الذري، ثم التقط رمزه الصحيح. لديك 3 محاولات خاطئة.</p><p><b>لعب حر:</b> التقط ما تشاء. نقاط كل عنصر = عدده الذري × 10.</p><p><b>التحكم:</b> المس النصف الأيمن من الشاشة ليلف الثعبان إلى يمينه، والأيسر إلى يساره. السهمان بجانب رأسه يوضحان الاتجاه.</p><p>لون البلاطة يدل على عائلة العنصر، ويبقى حلقةً على جسم الثعبان. لا تصطدم بالصخور ولا بجسمك!</p>', [['فهمت', () => $('#pop').classList.remove('on'), 1]]); }
 function pause() { if (state !== 'play' && state !== 'count') return; state = 'pause'; $('#count').innerHTML = ''; const draw = () => panel('<h2>إيقاف مؤقت</h2>', [['متابعة', () => { show('hud'); countdown(); }, 1], ['ابدأ من جديد', () => start(mode)], [OTX.sfx.muted ? 'تشغيل الصوت' : 'كتم الصوت', () => { OTX.sfx.toggle(); draw(); }], ['القائمة', toMenu]]); draw(); }
 function toMenu() {
   state = 'menu'; goalView = 0; clearItems(); $('#count').innerHTML = ''; $('#mSnd').innerHTML = OTX.sfx.muted ? I.off : I.on;
@@ -276,10 +279,10 @@ function toMenu() {
 let loop = [], li = 0;
 
 /* ── التحكم ── */
-let sx = 0, sy = 0, sw = false;
-addEventListener('pointerdown', (e) => { if (e.target.closest('button,.panel')) return; sw = true; sx = e.clientX; sy = e.clientY; });
-addEventListener('pointermove', (e) => { if (!sw) return; const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return; turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')); sx = e.clientX; sy = e.clientY; });
-for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { sw = false; });
+// لمس النصف الأيمن من الشاشة = يلف الثعبان إلى يمينه، والنصف الأيسر = إلى يساره
+const CW = ['up', 'right', 'down', 'left'];
+function steer(right) { if (state !== 'play' && state !== 'count') return; const last = queue.length ? queue[queue.length - 1] : dir; turn(CW[(CW.indexOf(last) + (right ? 1 : 3)) % 4]); const f = $(right ? '#tR' : '#tL'); f.classList.remove('hit'); void f.offsetWidth; f.classList.add('hit'); guide.userData[right ? 'r' : 'l'] = 1; }
+addEventListener('pointerdown', (e) => { if (e.target.closest('button,.panel')) return; steer(e.clientX > W / 2); });
 const ARW = { up: 'm5 15 7-7 7 7', down: 'm5 9 7 7 7-7', left: 'm15 5-7 7 7 7', right: 'm9 5 7 7-7 7' };
 document.querySelectorAll('#pad button').forEach((b) => { b.innerHTML = ic(`<path d="${ARW[b.dataset.d]}"/>`, 3.6); b.addEventListener('pointerdown', (e) => { e.preventDefault(); turn(b.dataset.d); }); });
 addEventListener('keydown', (e) => { const d = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key]; if (d) { e.preventDefault(); turn(d); } else if (e.key === 'Escape' || (e.key === ' ' && state === 'play')) { e.preventDefault(); pause(); } });
@@ -290,7 +293,7 @@ addEventListener('resize', resize); addEventListener('contextmenu', (e) => e.pre
 /* ═══ الحلقة ═══ */
 let last = 0, slow = 0, frames = 0, T = 0;
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; const dt = Math.min(.05, raw); if (raw < .5) T += dt;
+  requestAnimationFrame(frame); $('#hud').classList.toggle('ready', state === 'count'); const raw = (now - last) / 1000; last = now; const dt = Math.min(.05, raw); if (raw < .5) T += dt;
   // تخفيف الجودة تلقائياً على الأجهزة الضعيفة
   if (raw < .3 && !document.hidden) { slow = slow * .96 + raw * .04; if (++frames > 90 && slow > .027) { frames = 0; slow = .016; if (ratio > 1) { ratio = Math.max(1, ratio - .5); resize(); } else if (sun.castShadow && sun.shadow.mapSize.x > 600) { sun.shadow.mapSize.set(512, 512); sun.shadow.map && sun.shadow.map.dispose(); sun.shadow.map = null; } } }
   if (state === 'menu') { alpha += dt * 1000 / speed; while (alpha >= 1) { alpha--; li = (li + 1) % loop.length; cells.unshift(loop[li]); cells.length = 26; travelled++; } }
@@ -304,6 +307,7 @@ function frame(now) {
   if (cells.length) poseSnake(alpha, T);
   for (let i = items.length - 1; i >= 0; i--) { const it = items[i]; it.age += dt; if (it.gone) { it.out += dt * 6; if (it.out >= 1) { scene.remove(it.g); it.ring.material.dispose(); items.splice(i, 1); continue; } } const a = clamp(it.age / .45, 0, 1), pop = a <= 0 ? 0 : 1 + 2.7 * (a - 1) ** 3 + 1.7 * (a - 1) ** 2, s = Math.max(.001, pop * (1 - it.out)); it.g.scale.setScalar(s); it.t.position.y = .74 + Math.sin(T * 2.3 + it.x) * .07; it.t.rotation.set(lerp(-.28, -.72, view), Math.sin(T * 1.5 + it.y) * .2 + (1 - view) * Math.atan2(cam.position.x - it.g.position.x, cam.position.z - it.g.position.z), 0, 'YXZ'); it.t.scale.setScalar(lerp(1, 1.16, view)); it.ring.scale.setScalar(1 + .12 * Math.sin(T * 4 + it.x)); }
   for (const b of bubbles) { const u = b.userData; u.t += dt * .35; if (u.t > 1) u.t -= 1; b.position.set(u.x + Math.sin(u.t * 14 + u.x) * .1, u.s * (1 + u.t * 2.2), u.z); b.scale.setScalar(.1 * u.s * Math.sin(u.t * Math.PI)); }
+  guide.visible = state === 'play' || state === 'count'; if (guide.visible) { const u = guide.userData; guide.position.set(head.position.x, .05, head.position.z); guide.rotation.y = head.rotation.y; for (const [k, v] of [['L', 'l'], ['R', 'r']]) { u[v] = Math.max(0, u[v] - dt * 3.5); const a = u[k]; a.position.set(a.userData.sd * (1.22 + .06 * Math.sin(T * 5) + u[v] * .3), 0, .1); a.scale.setScalar(1 + u[v] * .5); } }
   stepParts(dt); moveCam(dt, T); renderer.render(scene, cam);
 }
 Promise.race([Promise.all([document.fonts.load('900 40px "Alan Sans"', 'Na'), document.fonts.load('900 40px "Alan Sans"', 'ذهب')]), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}).then(() => { W = innerWidth; H = innerHeight; boardFor(); resize(); toMenu(); requestAnimationFrame((t) => { last = t; frame(t); }); });
