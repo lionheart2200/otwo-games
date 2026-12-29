@@ -8,7 +8,7 @@
 |---|---|---|
 | elements_puzzle | ترتيب العناصر | — |
 | periodic_challenge | تحدّي الجدول الدوري | — |
-| chemistry_snake | الكيمياء والثعبان | — |
+| chemistry_snake | الكيمياء والثعبان | chemistry_snake/data.js |
 | gas_simulation | محاكاة الغاز | — |
 | salt_lab | مختبر الأملاح | — |
 | loshatelie | مبدأ لوشاتيليه | loshatelie/data.js |

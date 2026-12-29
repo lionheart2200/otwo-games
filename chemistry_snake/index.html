@@ -3,215 +3,89 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#7cc07a">
+<link rel="icon" href="data:,">
 <title>الكيمياء والثعبان</title>
-<link rel="stylesheet" href="../shared/otwo.css">
 <style>
-  body { overflow: hidden; }
-  .app { height: 100dvh; min-height: 0; }
-  .wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; }
-  canvas { border-radius: 16px; border: 1px solid rgba(0,229,255,.35); background: #07101f;
-    box-shadow: 0 5px 0 var(--edge), 0 0 26px rgba(0,229,255,.15); touch-action: none; max-width: 100%; max-height: 100%; }
-  .overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5,10,20,.78); border-radius: 16px;
-    text-align: center; padding: 16px; }
-  .overlay h2 { margin: 6px 0; font-size: 22px; font-weight: 900; }
-  .bottom { display: flex; align-items: center; gap: 12px; padding-top: 10px; }
-  .dpad { display: grid; grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 50px); gap: 4px; direction: ltr; flex: none; }
-  .dpad button { border: 0; border-radius: 14px; font-size: 22px; color: #fff; cursor: pointer;
-    background: linear-gradient(180deg, #2a3a5a, #17233b); box-shadow: 0 4px 0 var(--edge); }
-  .dpad button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); }
-  .info { flex: 1; min-width: 0; }
-  .info .card { margin: 0; padding: 10px 12px; }
-  .info .sym { font-size: 30px; font-weight: 900; direction: ltr; line-height: 1; }
-  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 0; scrollbar-width: none; direction: ltr; }
-  .chips span { flex: none; padding: 2px 9px; border-radius: 10px; font-size: 12px; font-weight: 800; border: 1px solid; }
+@font-face { font-family: 'Alan Sans'; font-weight: 300 900; font-display: swap; src: url(fonts/alan-sans-arabic.woff2) format('woff2');
+  unicode-range: U+609, U+60C-60D, U+615, U+61B, U+61F, U+621-63A, U+640-656, U+658, U+660-671, U+679, U+67E, U+686, U+6A9, U+6AF, U+6CC, U+FD3E-FD3F; }
+@font-face { font-family: 'Alan Sans'; font-weight: 300 900; font-display: swap; src: url(fonts/alan-sans-latin.woff2) format('woff2');
+  unicode-range: U+20-7E, U+A0-FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2212; }
+/* ── ألوان الواجهة: عاجي فوق حديقة خضراء، وبرتقالي الثعبان للأزرار الرئيسية ── */
+:root { --ivory: #fffaf0; --ivory-2: #f4e8d0; --edge: #b99d70; --ink: #173a2a; --soft: #5a6b55; --orange: #ff8a3c; --orange-2: #f26a1b; --orange-e: #a83e05; --spring: cubic-bezier(.2,1.5,.4,1); --out: cubic-bezier(.2,.8,.2,1);
+  --st: env(safe-area-inset-top); --sb: env(safe-area-inset-bottom); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { font-family: 'Alan Sans', 'Segoe UI', Tahoma, sans-serif; font-weight: 600; color: var(--ink); line-height: 1.6; background: linear-gradient(#cdeedd, #6bb063); touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; }
+button:focus-visible { outline: 3px solid #173a2a; outline-offset: 3px; }
+#cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.ui { position: fixed; inset: 0; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; }
+.ui.on { opacity: 1; visibility: visible; transition: opacity .35s; }
+.ui button, .panel { pointer-events: auto; }
+.tile { background: linear-gradient(var(--ivory), var(--ivory-2)); box-shadow: inset 0 2px 0 #fff, 0 4px 0 var(--edge), 0 9px 18px rgba(20,60,30,.28); border-radius: 18px; }
+.ib { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; flex: none; transition: transform .08s, box-shadow .08s; } .ib svg { width: 24px; height: 24px; display: block; }
+.btn { min-height: 56px; padding: 0 22px; border-radius: 19px; font-weight: 800; font-size: 18px; transition: transform .08s, box-shadow .08s; }
+.btn.main { color: #fff; background: linear-gradient(var(--orange), var(--orange-2)); box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 5px 0 var(--orange-e), 0 12px 20px rgba(20,60,30,.3); text-shadow: 0 1.5px 0 rgba(120,40,0,.45); }
+.ib:active, .btn:active, .mode:active, .pad button:active { transform: translateY(4px); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 1px 0 rgba(0,0,0,.35); }
+
+/* ═══ البداية ═══ */
+#menu { display: flex; flex-direction: column; justify-content: space-between; padding: calc(14px + var(--st)) 18px calc(24px + var(--sb)); }
+.mtop { display: flex; gap: 10px; justify-content: flex-end; }
+.start { width: 100%; max-width: 460px; margin: 0 auto; display: grid; gap: 14px; }
+h1 { margin: 0 0 4px; text-align: center; font-size: clamp(34px, 10vw, 50px); font-weight: 900; line-height: 1.35; color: var(--ivory); text-shadow: 0 3px 0 #1f5a34, 0 6px 22px rgba(10,50,25,.65); }
+.mode { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 84px; padding: 10px 18px; border-radius: 24px; text-align: start; transition: transform .1s, box-shadow .1s; }
+.mode b { display: block; font-size: 21px; font-weight: 900; line-height: 1.4; } .mode span { font-size: 14.5px; line-height: 1.45; display: block; } .mode svg { width: 46px; height: 46px; flex: none; }
+.mode.main { color: #fff; background: linear-gradient(var(--orange), #e65f12); box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 6px 0 var(--orange-e), 0 14px 24px rgba(20,60,30,.32); } .mode.main b { text-shadow: 0 1.5px 0 rgba(120,40,0,.5); }
+
+/* ═══ أثناء اللعب ═══ */
+.bar { position: absolute; inset-inline: 12px; top: calc(10px + var(--st)); display: grid; gap: 9px; max-width: 620px; margin: 0 auto; }
+.row1 { display: flex; align-items: center; gap: 10px; }
+.score { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-around; height: 48px; padding: 0 10px; font-size: 13.5px; color: var(--soft); }
+.score div { display: flex; align-items: baseline; gap: 6px; } .score b { font-size: 22px; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; } .score .bump { animation: bump .3s var(--spring); }
+@keyframes bump { 40% { transform: scale(1.35); } }
+.hearts { display: flex !important; gap: 3px !important; } .hearts[hidden] { display: none !important; } .hearts svg { width: 21px; height: 21px; fill: #ea3f4c; transition: transform .4s var(--spring), fill .3s; } .hearts svg.off { fill: #d5c6a6; transform: scale(.8); }
+.goal { justify-self: center; min-width: 68%; padding: 6px 22px 8px; text-align: center; font-size: 14px; color: var(--soft); line-height: 1.35; } .goal b { display: block; font-size: 25px; font-weight: 900; color: var(--ink); line-height: 1.35; }
+.goal.new { animation: pop .45s var(--spring); } @keyframes pop { from { transform: scale(.6) translateY(-20px); opacity: 0; } }
+.low { position: absolute; inset-inline: 12px; bottom: calc(14px + var(--sb)); display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; max-width: 620px; margin: 0 auto; }
+.pad { direction: ltr; display: grid; grid-template-columns: repeat(3, 60px); grid-template-rows: repeat(2, 54px); gap: 8px; flex: none; }
+.pad button { display: grid; place-items: center; border-radius: 17px; transition: transform .06s, box-shadow .06s; } .pad svg { width: 28px; height: 28px; } .pad .u { grid-column: 2; } .pad .l { grid-row: 2; }
+.info { flex: 1; min-width: 0; max-width: 260px; min-height: 100px; padding: 9px 12px; display: grid; align-content: center; gap: 1px; font-size: 13.5px; line-height: 1.5; color: var(--soft); }
+.info.new { animation: pop .4s var(--spring); } .info .t { display: flex; align-items: center; gap: 9px; } .info b { color: var(--ink); font-size: 17.5px; font-weight: 900; line-height: 1.35; }
+.sym { direction: ltr; width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; font-size: 22px; font-weight: 900; line-height: 1; color: #fff; flex: none; box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 rgba(0,0,0,.28); }
+.info .no { color: #b3231f; font-weight: 800; } .ltr { direction: ltr; unicode-bidi: isolate; }
+.count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 130px; font-weight: 900; color: var(--ivory); text-shadow: 0 6px 0 var(--orange-e), 0 14px 34px rgba(0,0,0,.35); } .count span { animation: cnt .6s var(--out) both; } @keyframes cnt { from { transform: scale(2); opacity: 0; } 60% { transform: scale(1); opacity: 1; } to { transform: scale(.8); opacity: 0; } }
+
+/* ═══ النوافذ ═══ */
+#pop { display: grid; place-items: center; padding: 18px; background: rgba(12,48,28,.5); pointer-events: none; } #pop.on { pointer-events: auto; }
+.panel { width: 100%; max-width: 410px; max-height: 92vh; overflow-y: auto; touch-action: pan-y; text-align: center; padding: 24px 20px 26px; border-radius: 30px; background: linear-gradient(var(--ivory), #f7ecd8); box-shadow: 0 8px 0 var(--edge), 0 30px 60px rgba(0,30,10,.45); transform: translateY(40px) scale(.88); transition: transform .45s var(--spring); } .on .panel { transform: none; }
+.panel h2 { margin: 0 0 8px; font-size: 27px; font-weight: 900; line-height: 1.4; } .panel p { margin: 8px 0; font-size: 16px; line-height: 1.7; font-weight: 600; }
+.res { display: flex; gap: 9px; margin: 14px 0; } .res div { flex: 1; padding: 8px 4px; border-radius: 17px; background: #ecdfc3; font-size: 14px; line-height: 1.45; } .res b { display: block; font-size: 26px; font-weight: 900; }
+.got { direction: ltr; display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin: 6px 0 20px; } .got .sym { width: 42px; height: 42px; font-size: 18px; border-radius: 12px; }
+.acts { display: grid; gap: 14px; margin-top: 18px; } .acts.two { grid-template-columns: 1fr 1fr; }
+@media (max-height: 700px) { .pad { grid-template-rows: repeat(2, 48px); } .goal b { font-size: 21px; } .info { min-height: 92px; } }
+@media (orientation: landscape) and (max-height: 600px) { .bar, .low { max-width: none; } .bar { grid-template-columns: 1fr; pointer-events: none; inset-inline: 12px auto; width: 250px; } .goal { min-width: 100%; } .low { align-items: flex-end; } .info { max-width: 250px; } .score { font-size: 12.5px; padding: 0 4px; }
+  #menu { flex-direction: row-reverse; } .start { align-self: center; margin: 0; max-width: 380px; gap: 10px; } .mode { min-height: 68px; } h1 { font-size: 34px; } }
+@media (prefers-reduced-motion: reduce) { .ui *, .panel { animation-duration: .01s !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<div class="app" id="app"></div>
-<script src="../shared/otwo.js"></script>
-<script>
-'use strict';
-/* الكيمياء والثعبان — ثعبان يجمع العناصر. كل عنصر = عدده الذري × 10 نقاط،
-   وبطاقة تعريف العنصر تظهر عند التقاطه. الاصطدام بالجدار أو بالجسم ينهي اللعبة. */
-const CAT = { nonmetal: 'لا فلز', noble: 'غاز نبيل', alkali: 'فلز قلوي', alkaline: 'فلز قلوي أرضي', metal: 'فلز', metalloid: 'شبه فلز' };
-const ELS = [['H','هيدروجين','Hydrogen',1,'#00E5FF','nonmetal'],['He','هيليوم','Helium',2,'#E040FB','noble'],
-  ['Li','ليثيوم','Lithium',3,'#FF6D00','alkali'],['C','كربون','Carbon',6,'#69F0AE','nonmetal'],
-  ['N','نيتروجين','Nitrogen',7,'#00E5FF','nonmetal'],['O','أكسجين','Oxygen',8,'#FF5252','nonmetal'],
-  ['Na','صوديوم','Sodium',11,'#FF6D00','alkali'],['Mg','مغنيسيوم','Magnesium',12,'#40C4FF','alkaline'],
-  ['Al','ألومنيوم','Aluminum',13,'#B0BEC5','metal'],['Si','سيليكون','Silicon',14,'#78909C','metalloid'],
-  ['P','فوسفور','Phosphorus',15,'#FFD740','nonmetal'],['S','كبريت','Sulfur',16,'#F4C400','nonmetal'],
-  ['Cl','كلور','Chlorine',17,'#76FF03','nonmetal'],['K','بوتاسيوم','Potassium',19,'#FF6D00','alkali'],
-  ['Ca','كالسيوم','Calcium',20,'#40C4FF','alkaline'],['Fe','حديد','Iron',26,'#FF7043','metal'],
-  ['Cu','نحاس','Copper',29,'#FFAB40','metal'],['Zn','زنك','Zinc',30,'#80CBC4','metal'],
-  ['Ag','فضة','Silver',47,'#ECEFF1','metal'],['Au','ذهب','Gold',79,'#FFD700','metal']]
-  .map(([sym, ar, en, z, color, cat]) => ({ sym, ar, en, z, color, cat }));
-
-const COLS = 20, ROWS = 24, TICK = 260;
-const BEST_KEY = 'ot_snake_best';
-const best = () => { try { return +localStorage.getItem(BEST_KEY) || 0; } catch (_) { return 0; } };
-
-const app = OT.$('#app');
-app.appendChild(OT.topbar('🐍 الكيمياء والثعبان', [
-  'حرّك الثعبان بالسحب على اللوحة أو بأزرار الأسهم (أو أسهم لوحة المفاتيح).',
-  'التقط العناصر: كل عنصر يمنحك عدده الذري × 10 نقاط، وتظهر بطاقة تعريفه.',
-  'تجنّب الجدران وجسم الثعبان.',
-]));
-app.insertAdjacentHTML('beforeend', `
-  <div class="stats">
-    <div class="stat"><b id="sScore">0</b><span>النقاط</span></div>
-    <div class="stat"><b id="sLen">3</b><span>طول الثعبان</span></div>
-    <div class="stat"><b id="sBest">${best()}</b><span>أفضل نتيجة</span></div>
-    <div class="stat" id="pauseBox" style="cursor:pointer"><b id="sPause">⏸</b><span>إيقاف مؤقت</span></div>
+<canvas id="cv" aria-label="لوحة لعبة الثعبان"></canvas>
+<section class="ui" id="menu">
+  <div class="mtop"><button class="ib tile" id="mSnd" aria-label="الصوت"></button><button class="ib tile" id="mHelp" aria-label="كيف ألعب؟"></button></div>
+  <div class="start"><h1>الكيمياء والثعبان</h1>
+    <button class="mode main" id="goM"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="4"><circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="10"/><circle cx="24" cy="24" r="2.500" fill="#fff"/></svg><div><b>مهمة العناصر</b><span id="bM"></span></div></button>
+    <button class="mode tile" id="goF"><svg viewBox="0 0 48 48" fill="none" stroke="#f26a1b" stroke-width="6" stroke-linecap="round"><path d="M8 38c10 4 16 0 16-7s-12-6-12-14S22 6 31 10"/><circle cx="36" cy="12" r="4" fill="#f26a1b"/></svg><div><b>لعب حر</b><span id="bF"></span></div></button>
   </div>
-  <div class="wrap" id="wrap"><canvas id="cv"></canvas><div class="overlay" id="ov"></div></div>
-  <div class="chips" id="chips"></div>
-  <div class="bottom">
-    <div class="dpad">
-      <span></span><button data-d="up">▲</button><span></span>
-      <button data-d="left">◀</button><span></span><button data-d="right">▶</button>
-      <span></span><button data-d="down">▼</button><span></span>
-    </div>
-    <div class="info" id="info"><div class="card flat muted center" style="font-size:13px">التقط عنصراً لتظهر بطاقته هنا</div></div>
-  </div>`);
-
-const cv = OT.$('#cv'), g = cv.getContext('2d'), ov = OT.$('#ov');
-let cell = 16, snake, dir, nextDir, pickups, collected, score, running = false, paused = false, over = false, timer, t0 = 0;
-
-function fit() {
-  const w = OT.$('#wrap'), dpr = window.devicePixelRatio || 1;
-  cell = Math.max(8, Math.floor(Math.min(w.clientWidth / COLS, w.clientHeight / ROWS)));
-  cv.style.width = cell * COLS + 'px'; cv.style.height = cell * ROWS + 'px';
-  cv.width = cell * COLS * dpr; cv.height = cell * ROWS * dpr;
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-window.addEventListener('resize', fit);
-
-const same = (a, b) => a.x === b.x && a.y === b.y;
-const onSnake = (p) => snake.some((s) => same(s, p));
-function spawn() {
-  for (let i = 0; i < 50; i++) {
-    const p = { x: OT.rand(COLS), y: OT.rand(ROWS) };
-    if (!onSnake(p) && !pickups.some((k) => same(k, p))) { pickups.push({ ...p, el: OT.pick(ELS) }); return; }
-  }
-}
-function start() {
-  snake = [{ x: 10, y: 12 }, { x: 9, y: 12 }, { x: 8, y: 12 }];
-  dir = nextDir = 'right'; pickups = []; collected = []; score = 0;
-  over = false; running = true; paused = false;
-  spawn(); spawn();
-  ov.style.display = 'none'; OT.$('#chips').innerHTML = '';
-  clearInterval(timer); timer = setInterval(tick, TICK);
-  hud();
-}
-function turn(d) {
-  const opp = { up: 'down', down: 'up', left: 'right', right: 'left' };
-  if (opp[d] === dir) return;
-  nextDir = d;
-}
-function tick() {
-  if (!running || paused) return;
-  dir = nextDir;
-  const h = snake[0], n = { x: h.x + (dir === 'right') - (dir === 'left'), y: h.y + (dir === 'down') - (dir === 'up') };
-  if (n.x < 0 || n.x >= COLS || n.y < 0 || n.y >= ROWS || onSnake(n)) return end();
-  snake.unshift(n);
-  const i = pickups.findIndex((p) => same(p, n));
-  if (i >= 0) {
-    const el = pickups.splice(i, 1)[0].el;
-    collected.push(el); score += el.z * 10; OT.sfx.ok();
-    if (pickups.length < 3) spawn();
-    if (pickups.length < 2) spawn();
-    showInfo(el);
-  } else snake.pop();
-  hud();
-}
-function end() {
-  running = false; over = true; clearInterval(timer); OT.sfx.bad();
-  const isBest = score > best();
-  if (isBest) { try { localStorage.setItem(BEST_KEY, score); } catch (_) {} OT.confetti(); }
-  overlay(`<div><div style="font-size:54px">${isBest ? '🏅' : '💥'}</div><h2>${isBest ? 'رقم قياسي جديد!' : 'انتهت اللعبة'}</h2>
-    <p class="muted" style="margin:4px 0 14px">النقاط: <b style="color:var(--accent)">${score}</b> — جمعت ${collected.length} عنصراً</p>
-    <button class="btn gold" id="go">العب مجدداً</button></div>`);
-  hud();
-}
-function overlay(html) { ov.innerHTML = html; ov.style.display = 'grid'; const b = OT.$('#go'); if (b) b.onclick = start; }
-function togglePause() {
-  if (!running || over) return;
-  paused = !paused;
-  OT.$('#sPause').textContent = paused ? '▶' : '⏸';
-  if (paused) { overlay(`<div><div style="font-size:50px">⏸</div><h2>إيقاف مؤقت</h2><button class="btn" id="res">متابعة</button></div>`);
-    OT.$('#res').onclick = togglePause; } else ov.style.display = 'none';
-}
-function hud() {
-  OT.$('#sScore').textContent = score; OT.$('#sLen').textContent = snake.length;
-  OT.$('#sBest').textContent = Math.max(best(), score);
-}
-function showInfo(el) {
-  OT.$('#info').innerHTML = `<div class="card flat pop" style="border-color:${el.color}88">
-    <div style="display:flex;align-items:center;gap:10px">
-      <div class="sym" style="color:${el.color}">${el.sym}</div>
-      <div style="min-width:0"><b>${el.ar}</b> <span class="muted ltr" style="font-size:12px">${el.en}</span>
-        <div class="muted" style="font-size:12px">العدد الذري ${el.z} • ${CAT[el.cat]} • <b style="color:var(--accent)">+${el.z * 10}</b></div></div>
-    </div></div>`;
-  const c = OT.el('span', {}, `${el.sym}<sub>${el.z}</sub>`);
-  c.style.color = el.color; c.style.borderColor = el.color + '88';
-  OT.$('#chips').prepend(c);
-}
-
-function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
-function draw(ts) {
-  t0 = ts / 1000;
-  const W = cell * COLS, H = cell * ROWS;
-  g.clearRect(0, 0, W, H);
-  g.strokeStyle = 'rgba(255,255,255,.035)'; g.lineWidth = 1;
-  for (let x = 1; x < COLS; x++) { g.beginPath(); g.moveTo(x * cell, 0); g.lineTo(x * cell, H); g.stroke(); }
-  for (let y = 1; y < ROWS; y++) { g.beginPath(); g.moveTo(0, y * cell); g.lineTo(W, y * cell); g.stroke(); }
-  if (snake) {
-    for (const p of pickups) {
-      const cx = p.x * cell + cell / 2, cy = p.y * cell + cell / 2, pulse = 1 + Math.sin(t0 * 5 + p.x) * 0.08;
-      g.shadowColor = p.el.color; g.shadowBlur = 12;
-      g.fillStyle = p.el.color + '33'; rr(cx - cell * .46 * pulse, cy - cell * .46 * pulse, cell * .92 * pulse, cell * .92 * pulse, cell * .25); g.fill();
-      g.strokeStyle = p.el.color; g.lineWidth = 1.5; g.stroke(); g.shadowBlur = 0;
-      g.fillStyle = p.el.color; g.font = `900 ${Math.max(7, cell * .5)}px Cairo, sans-serif`;
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.el.sym, cx, cy + 1);
-    }
-    snake.forEach((s, i) => {
-      const k = 1 - i / (snake.length + 4);
-      g.fillStyle = i === 0 ? '#69F0AE' : `rgba(0,${Math.round(150 + 80 * k)},${Math.round(180 + 60 * k)},${.55 + .45 * k})`;
-      if (i === 0) { g.shadowColor = '#69F0AE'; g.shadowBlur = 14; }
-      rr(s.x * cell + 1, s.y * cell + 1, cell - 2, cell - 2, cell * .3); g.fill(); g.shadowBlur = 0;
-    });
-    const h = snake[0];   // عينا الثعبان
-    g.fillStyle = '#07101f';
-    const ex = dir === 'left' ? .28 : dir === 'right' ? .72 : .3, ey = dir === 'up' ? .28 : dir === 'down' ? .72 : .3;
-    const horiz = dir === 'left' || dir === 'right';
-    g.beginPath(); g.arc(h.x * cell + cell * ex, h.y * cell + cell * ey, cell * .09, 0, 7);
-    g.arc(h.x * cell + cell * (horiz ? ex : .7), h.y * cell + cell * (horiz ? .7 : ey), cell * .09, 0, 7); g.fill();
-  }
-  requestAnimationFrame(draw);
-}
-
-// ── التحكّم: سحب، أزرار، لوحة مفاتيح ──
-let sx = 0, sy = 0;
-cv.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; });
-cv.addEventListener('pointermove', (e) => {
-  if (!e.buttons && e.pointerType === 'mouse') return;
-  const dx = e.clientX - sx, dy = e.clientY - sy;
-  if (Math.abs(dx) < 14 && Math.abs(dy) < 14) return;
-  turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
-  sx = e.clientX; sy = e.clientY;
-});
-for (const b of OT.$$('.dpad button')) b.addEventListener('pointerdown', (e) => { e.preventDefault(); turn(b.dataset.d); OT.sfx.tap(); });
-window.addEventListener('keydown', (e) => {
-  const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
-  if (m) { e.preventDefault(); turn(m); } else if (e.key === ' ') togglePause();
-});
-OT.$('#pauseBox').onclick = togglePause;
-document.addEventListener('visibilitychange', () => { if (document.hidden && running && !paused) togglePause(); });
-
-fit();
-overlay(`<div><div style="font-size:58px">🐍</div><h2>الكيمياء والثعبان</h2>
-  <p class="muted" style="margin:4px 0 14px">اجمع العناصر وتعرّف عليها!</p><button class="btn gold" id="go">ابدأ اللعب</button></div>`);
-requestAnimationFrame(draw);
-</script>
+</section>
+<section class="ui" id="hud">
+  <div class="bar"><div class="row1"><button class="ib tile" id="bPause" aria-label="إيقاف مؤقت"></button><div class="score tile"><div>النقاط <b id="sScore">0</b></div><div id="sB">الأفضل <b id="sBest">0</b></div><div class="hearts" id="hearts"></div></div></div><div class="goal tile" id="goal"></div></div>
+  <div class="low"><div class="info tile" id="info"></div><div class="pad" id="pad"><button class="u tile" data-d="up" aria-label="أعلى"></button><button class="l tile" data-d="left" aria-label="يسار"></button><button class="l tile" data-d="down" aria-label="أسفل"></button><button class="l tile" data-d="right" aria-label="يمين"></button></div></div>
+  <div class="count" id="count"></div>
+</section>
+<section class="ui" id="pop"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></section>
+<script src="../shared/otwo.js"></script>
+<script src="data.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
