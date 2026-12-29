@@ -7,7 +7,7 @@
 | المجلّد | اللعبة | ملف بيانات قابل للتعديل |
 |---|---|---|
 | elements_puzzle | ترتيب العناصر | elements_puzzle/data.js |
-| periodic_challenge | تحدّي الجدول الدوري | — |
+| periodic_challenge | تحدّي الجدول الدوري | periodic_challenge/data.js |
 | chemistry_snake | الكيمياء والثعبان | chemistry_snake/data.js |
 | gas_simulation | محاكاة الغاز | — |
 | salt_lab | مختبر الأملاح | — |

@@ -1,0 +1,66 @@
+/* أدوات مشتركة لألعاب OTwo ثلاثية الأبعاد (Three.js): المشهد والكاميرا والجسيمات والصوت والنوافذ.
+   تُجمَّع داخل game.js لكل لعبة:  npx esbuild <اللعبة>/src/game.js --bundle --minify --format=iife --outfile=<اللعبة>/game.js */
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+export { THREE, RoundedBoxGeometry };
+export const OTX = OT, $ = (s) => document.querySelector(s), { pick, shuffle, clamp } = OTX, rnd = (a, b) => a + Math.random() * (b - a), lerp = (a, b, t) => a + (b - a) * t, smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+export const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const load = (k, d = 0) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+/* الصوت */
+let ac;
+export function note(f, d = .12, type = 'sine', v = .1, w = 0, f2 = 0) { if (OTX.sfx.muted) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + w; o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + .02); } catch (_) {} }
+export const snd = { tap: () => note(420, .05, 'triangle', .05), good: (n = 0) => { const k = 2 ** ([0, 2, 4, 7, 9, 12][n % 6] / 12); note(523 * k, .15, 'triangle', .1); note(784 * k, .22, 'triangle', .09, .08); }, sad: () => { note(392, .22, 'sine', .09, 0, 340); note(311, .36, 'sine', .09, .18, 250); }, win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, .26, 'triangle', .1, i * .1)), whoosh: () => note(300, .28, 'sine', .06, 0, 900), hint: () => { note(784, .12, 'sine', .08); note(1047, .16, 'sine', .08, .1); } };
+/* خامات */
+export const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .7, ...o }), gloss = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .3, clearcoat: .8, clearcoatRoughness: .2, ...o });
+export function tex(w, h, fn, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+export const grad = (stops) => tex(8, 512, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); stops.forEach(([o, c]) => q.addColorStop(o, c)); g.fillStyle = q; g.fillRect(0, 0, w, h); });
+export const glow = (c) => tex(128, 128, (g) => { const q = g.createRadialGradient(64, 64, 2, 64, 64, 64); q.addColorStop(0, c); q.addColorStop(.25, c + 'aa'); q.addColorStop(1, c + '00'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
+export const mesh = (g, m, x = 0, y = 0, z = 0, sh = true) => { const q = new THREE.Mesh(g, m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = sh; return q; };
+export const rbox = (w, h, d, r = .06, s = 3) => new RoundedBoxGeometry(w, h, d, s, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
+/* لوحة نص يمكن تغييرها */
+export function label(w, h, px, draw) { const c = document.createElement('canvas'); c.width = w * px; c.height = h * px; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false })); m.set = (...a) => { const k = JSON.stringify(a); if (m.k === k) return; m.k = k; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.textAlign = 'center'; g.textBaseline = 'middle'; draw(g, c.width, c.height, ...a); t.needsUpdate = true; }; return m; }
+export const font = (g, t, max, px, wt = 900) => { do g.font = `${wt} ${px--}px "Alan Sans", sans-serif`; while (g.measureText(t).width > max && px > 8); };
+
+/* ═══ العالم ═══ */
+export function world({ bg, fov = 34, exposure = 1, env = .4, hemi = ['#fff', '#887', 1], sun = {} }) {
+  const cv = $('#cv'); let R; try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { location.replace('classic.html'); throw e; }
+  R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = exposure; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(fov, 1, .3, 200); scene.background = bg; scene.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = env; scene.add(new THREE.HemisphereLight(...hemi));
+  const L = new THREE.DirectionalLight(sun.color || '#fff', sun.i ?? 2.6), b = sun.box || 8; L.position.set(...(sun.pos || [-5, 10, 8])); L.castShadow = true; L.shadow.mapSize.set(1024, 1024); L.shadow.bias = -.0006; L.shadow.normalBias = .03; Object.assign(L.shadow.camera, { left: -b, right: b, top: b, bottom: -b, near: 1, far: 50 }); scene.add(L, L.target);
+  const w = { R, scene, cam, sun: L, w: 1, h: 1, T: 0, goal: { p: new THREE.Vector3(0, 0, 10), t: new THREE.Vector3(), ox: 0, oy: 0 }, k: 3.6, resized: () => {}, frame: () => {} }, cur = { p: new THREE.Vector3(), t: new THREE.Vector3(), ox: 0, oy: 0, z: 0 }; let ratio = Math.min(devicePixelRatio || 1, 2), first = true;
+  const V = new THREE.Vector3();
+  /* يضع الكاميرا بحيث تملأ النقاط مستطيل عنصر الصفحة el */
+  w.fit = (pts, el, dir, tgt = [0, 0, 0], pad = 4) => { const r = (typeof el === 'string' ? $(el) : el).getBoundingClientRect(), D = new THREE.Vector3(...dir).normalize(), t = new THREE.Vector3(...tgt), aw = Math.max(40, r.width - pad * 2), ah = Math.max(40, r.height - pad * 2); cam.clearViewOffset(); cam.aspect = w.w / w.h; cam.updateProjectionMatrix(); let lo = 1, hi = 120, q; for (let i = 0; i < 28; i++) { const d = (lo + hi) / 2; cam.position.copy(t).addScaledVector(D, d); cam.lookAt(t); cam.updateMatrixWorld(); q = [1e9, 1e9, -1e9, -1e9]; let bad = false; for (const p of pts) { V.set(...p).project(cam); if (V.z > 1) bad = true; const x = (V.x + 1) / 2 * w.w, y = (1 - V.y) / 2 * w.h; q = [Math.min(q[0], x), Math.min(q[1], y), Math.max(q[2], x), Math.max(q[3], y)]; } if (bad || q[2] - q[0] > aw || q[3] - q[1] > ah) lo = d; else hi = d; } w.goal = { p: cam.position.clone(), t, ox: (q[0] + q[2]) / 2 - (r.left + r.right) / 2, oy: (q[1] + q[3]) / 2 - (r.top + r.bottom) / 2 }; return w.goal; };
+  w.snap = () => { first = true; };
+  const resize = () => { w.w = innerWidth; w.h = innerHeight; R.setPixelRatio(ratio); R.setSize(w.w, w.h, false); w.resized(); }; w.resize = resize; addEventListener('resize', resize);
+  /* جسيمات */
+  const PN = 170, ps = [], pm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.08, 0), std('#fff', { roughness: .3 }), PN), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(); pm.frustumCulled = false; pm.count = 0; pm.setColorAt(0, new THREE.Color()); scene.add(pm);
+  w.burst = (x, y, z, cols, n = 20, pw = 1, gr = 9) => { if (CALM) return; for (let i = 0; i < n && ps.length < PN; i++) { const a = rnd(0, 6.28), b2 = rnd(-1, 1), v = rnd(.8, 3) * pw, c = Math.sqrt(1 - b2 * b2); ps.push({ x, y, z, vx: Math.cos(a) * c * v, vy: b2 * v + (gr ? 2 * pw : 0), vz: Math.sin(a) * c * v, gr, r: rnd(.5, 1.5) * Math.sqrt(pw), a, l: rnd(.6, 1.3), t: 0, c: new THREE.Color(pick(cols)) }); } };
+  const parts = (dt) => { for (let i = ps.length - 1; i >= 0; i--) { const p = ps[i]; p.t += dt; if (p.t > p.l) { ps.splice(i, 1); continue; } p.vy -= p.gr * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.a += dt * 6; } ps.forEach((p, n) => { M.compose(V.set(p.x, p.y, p.z), Q.setFromEuler(E.set(p.a, p.a * .7, 0)), S.setScalar(p.r * (1 - p.t / p.l))); pm.setMatrixAt(n, M); pm.setColorAt(n, p.c); }); pm.count = ps.length; if (ps.length) { pm.instanceMatrix.needsUpdate = true; pm.instanceColor.needsUpdate = true; } };
+  /* لمس المشهد */
+  const ray = new THREE.Raycaster(), P2 = new THREE.Vector2(); w.pick = (x, y, objs) => { P2.set(x / w.w * 2 - 1, 1 - y / w.h * 2); ray.setFromCamera(P2, cam); return ray.intersectObjects(objs, false)[0] || null; };
+  w.screen = (v) => { V.copy(v).project(cam); return [(V.x + 1) / 2 * w.w, (1 - V.y) / 2 * w.h]; };
+  w.ground = (x, y, dist) => { P2.set(x / w.w * 2 - 1, 1 - y / w.h * 2); ray.setFromCamera(P2, cam); return ray.ray.at(dist, new THREE.Vector3()); };
+  let last = 0, slow = 0, n = 0;
+  const loop = (now) => { requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; const dt = Math.min(.05, raw); w.T += dt;
+    if (raw < .3 && !document.hidden) { slow = slow * .96 + raw * .04; if (++n > 90 && slow > .027) { n = 0; slow = .016; if (ratio > 1) { ratio = Math.max(1, ratio - .5); resize(); } else if (L.shadow.mapSize.x > 600) { L.shadow.mapSize.set(512, 512); if (L.shadow.map) { L.shadow.map.dispose(); L.shadow.map = null; } } } } // تخفيف الجودة على الأجهزة الضعيفة
+    w.frame(dt, w.T); parts(dt); const g = w.goal, k = first || CALM ? 1 : 1 - Math.exp(-dt * w.k); first = false; cur.p.lerp(g.p, k); cur.t.lerp(g.t, k); cur.ox += (g.ox - cur.ox) * k; cur.oy += (g.oy - cur.oy) * k; cam.position.copy(cur.p); cam.lookAt(cur.t); cam.setViewOffset(w.w, w.h, cur.ox, cur.oy, w.w, w.h); cam.updateMatrixWorld(); R.render(scene, cam); };
+  w.run = (init) => Promise.race([Promise.all([document.fonts.load('900 40px "Alan Sans"', 'Na 1'), document.fonts.load('900 40px "Alan Sans"', 'ذهب')]), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}).then(() => { w.w = innerWidth; w.h = innerHeight; init(); resize(); requestAnimationFrame((t) => { last = t; loop(t); }); });
+  return w;
+}
+/* ═══ الواجهة ═══ */
+export const ic = (d, w = 2.6) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+export const I = { on: ic('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500H4ZM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>'), off: ic('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500H4ZM16 9.500l5 5M21 9.500l-5 5"/>'), help: ic('<path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.200-1.500 2.300M12 18.500h.01"/>'), pause: ic('<path d="M8.500 6v12M15.500 6v12"/>', 3.6), bulb: ic('<path d="M9 18h6M10 21.500h4M8.500 14.500a6 6 0 1 1 7 0c-.6.500-.8 1-.8 1.700H9.300c0-.7-.2-1.200-.8-1.700Z"/>'), next: ic('<path d="m14.500 5-7 7 7 7"/>', 3.2), skip: ic('<path d="m17 6-7 6 7 6M7 6v12"/>'), redo: ic('<path d="M4 12a8 8 0 1 1 2.500 5.800M4 19v-4.500h4.500"/>') };
+export const HEART = '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.500 2.500 12 2.500 8.300 2.500 5.300 4.800 3 7.600 3 9.400 3 11 3.900 12 5.400 13 3.900 14.600 3 16.400 3c2.800 0 5.100 2.300 5.100 5.300C21.500 12 19 15.500 12 21Z"/></svg>';
+export const ui = { inGame: false, show(id) { ['menu', 'hud', 'pop'].forEach((k) => $('#' + k).classList.toggle('on', k === id)); ui.inGame = id === 'hud'; }, close() { $('#pop').classList.remove('on'); },
+  panel(html, btns = []) { $('#panel').innerHTML = html + '<div class="acts"></div>'; for (const [t, fn, main] of btns) { const b = document.createElement('button'); b.className = 'btn ' + (main ? 'main' : 'tile'); b.textContent = t; b.onclick = () => { snd.tap(); fn(); }; $('#panel .acts').appendChild(b); } $('#pop').classList.add('on'); $('#panel').scrollTop = 0; } };
+export const bump = (n, c = 'new') => { n.classList.remove(c); void n.offsetWidth; n.classList.add(c); };
+export const say = (html, cls = '') => { const n = $('#say'); n.className = 'say tile ' + cls; n.innerHTML = html; bump(n); };
+/* أزرار الصوت والمساعدة والإيقاف المشتركة */
+export function chrome({ help, toMenu, restart, onPause = () => {}, onResume = () => {} }) {
+  const s = $('#mSnd'), h = $('#mHelp'), p = $('#bPause'), icon = () => { s.innerHTML = OTX.sfx.muted ? I.off : I.on; }; icon(); s.onclick = () => { OTX.sfx.toggle(); icon(); };
+  const showHelp = () => ui.panel('<h2>كيف ألعب؟</h2>' + help.map((x) => `<p>${x}</p>`).join(''), [['فهمت', () => { ui.close(); if (ui.inGame) onResume(); }, 1]]); h.innerHTML = I.help; h.onclick = () => { snd.tap(); showHelp(); };
+  const pause = () => { if (!ui.inGame || $('#pop').classList.contains('on')) return; onPause(); const d = () => ui.panel('<h2>إيقاف مؤقت</h2>', [['متابعة', () => { ui.close(); onResume(); }, 1], ...(restart ? [['ابدأ من جديد', () => { ui.close(); restart(); }]] : []), ['كيف ألعب؟', showHelp], [OTX.sfx.muted ? 'تشغيل الصوت' : 'كتم الصوت', () => { OTX.sfx.toggle(); icon(); d(); }], ['القائمة', () => { ui.close(); toMenu(); }]]); d(); };
+  p.innerHTML = I.pause; p.onclick = () => { snd.tap(); pause(); }; document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('contextmenu', (e) => e.preventDefault()); return pause;
+}

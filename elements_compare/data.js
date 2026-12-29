@@ -1,23 +1,24 @@
 /* بيانات لعبة مقارنة العناصر — عدّل هذا الملف لإضافة عناصر أو تصحيح قيم.
    atomicRadius: نصف القطر الذري (pm) — ionizationEnergy: طاقة التأيّن (kJ/mol)
    electronAffinity: الميل الإلكتروني (kJ/mol) — electronegativity: السالبية الكهربائية
-   category: "metal" ، "nonmetal" ، "halogen" ، "noble gas" */
+   القيمة 0 تعني "لا توجد قيمة موجبة" وتظهر كشرطة.
+   category: "metal" ، "metalloid" ، "nonmetal" ، "halogen" ، "noble gas" */
 window.OTWO_DATA = {
   elements: [
     {"symbol": "H", "name": "Hydrogen", "atomicNumber": 1, "period": 1, "group": 1, "atomicRadius": 53, "ionizationEnergy": 1312, "electronAffinity": 73, "electronegativity": 2.2, "category": "nonmetal", "nameAr": "هيدروجين"},
     {"symbol": "He", "name": "Helium", "atomicNumber": 2, "period": 1, "group": 18, "atomicRadius": 31, "ionizationEnergy": 2372, "electronAffinity": 0, "electronegativity": 0, "category": "noble gas", "nameAr": "هيليوم"},
     {"symbol": "Li", "name": "Lithium", "atomicNumber": 3, "period": 2, "group": 1, "atomicRadius": 167, "ionizationEnergy": 520, "electronAffinity": 60, "electronegativity": 0.98, "category": "metal", "nameAr": "ليثيوم"},
     {"symbol": "Be", "name": "Beryllium", "atomicNumber": 4, "period": 2, "group": 2, "atomicRadius": 112, "ionizationEnergy": 899, "electronAffinity": 0, "electronegativity": 1.57, "category": "metal", "nameAr": "بريليوم"},
-    {"symbol": "B", "name": "Boron", "atomicNumber": 5, "period": 2, "group": 13, "atomicRadius": 87, "ionizationEnergy": 801, "electronAffinity": 27, "electronegativity": 2.04, "category": "nonmetal", "nameAr": "بورون"},
+    {"symbol": "B", "name": "Boron", "atomicNumber": 5, "period": 2, "group": 13, "atomicRadius": 87, "ionizationEnergy": 801, "electronAffinity": 27, "electronegativity": 2.04, "category": "metalloid", "nameAr": "بورون"},
     {"symbol": "C", "name": "Carbon", "atomicNumber": 6, "period": 2, "group": 14, "atomicRadius": 67, "ionizationEnergy": 1086, "electronAffinity": 122, "electronegativity": 2.55, "category": "nonmetal", "nameAr": "كربون"},
-    {"symbol": "N", "name": "Nitrogen", "atomicNumber": 7, "period": 2, "group": 15, "atomicRadius": 56, "ionizationEnergy": 1402, "electronAffinity": 7, "electronegativity": 3.04, "category": "nonmetal", "nameAr": "نيتروجين"},
+    {"symbol": "N", "name": "Nitrogen", "atomicNumber": 7, "period": 2, "group": 15, "atomicRadius": 56, "ionizationEnergy": 1402, "electronAffinity": 0, "electronegativity": 3.04, "category": "nonmetal", "nameAr": "نيتروجين"},
     {"symbol": "O", "name": "Oxygen", "atomicNumber": 8, "period": 2, "group": 16, "atomicRadius": 48, "ionizationEnergy": 1314, "electronAffinity": 141, "electronegativity": 3.44, "category": "nonmetal", "nameAr": "أكسجين"},
     {"symbol": "F", "name": "Fluorine", "atomicNumber": 9, "period": 2, "group": 17, "atomicRadius": 42, "ionizationEnergy": 1681, "electronAffinity": 328, "electronegativity": 3.98, "category": "halogen", "nameAr": "فلور"},
     {"symbol": "Ne", "name": "Neon", "atomicNumber": 10, "period": 2, "group": 18, "atomicRadius": 38, "ionizationEnergy": 2081, "electronAffinity": 0, "electronegativity": 0, "category": "noble gas", "nameAr": "نيون"},
     {"symbol": "Na", "name": "Sodium", "atomicNumber": 11, "period": 3, "group": 1, "atomicRadius": 190, "ionizationEnergy": 496, "electronAffinity": 53, "electronegativity": 0.93, "category": "metal", "nameAr": "صوديوم"},
     {"symbol": "Mg", "name": "Magnesium", "atomicNumber": 12, "period": 3, "group": 2, "atomicRadius": 145, "ionizationEnergy": 738, "electronAffinity": 0, "electronegativity": 1.31, "category": "metal", "nameAr": "مغنيسيوم"},
     {"symbol": "Al", "name": "Aluminium", "atomicNumber": 13, "period": 3, "group": 13, "atomicRadius": 118, "ionizationEnergy": 578, "electronAffinity": 42, "electronegativity": 1.61, "category": "metal", "nameAr": "ألومنيوم"},
-    {"symbol": "Si", "name": "Silicon", "atomicNumber": 14, "period": 3, "group": 14, "atomicRadius": 111, "ionizationEnergy": 787, "electronAffinity": 134, "electronegativity": 1.9, "category": "nonmetal", "nameAr": "سيليكون"},
+    {"symbol": "Si", "name": "Silicon", "atomicNumber": 14, "period": 3, "group": 14, "atomicRadius": 111, "ionizationEnergy": 787, "electronAffinity": 134, "electronegativity": 1.9, "category": "metalloid", "nameAr": "سيليكون"},
     {"symbol": "P", "name": "Phosphorus", "atomicNumber": 15, "period": 3, "group": 15, "atomicRadius": 98, "ionizationEnergy": 1012, "electronAffinity": 72, "electronegativity": 2.19, "category": "nonmetal", "nameAr": "فوسفور"},
     {"symbol": "S", "name": "Sulfur", "atomicNumber": 16, "period": 3, "group": 16, "atomicRadius": 88, "ionizationEnergy": 1000, "electronAffinity": 200, "electronegativity": 2.58, "category": "nonmetal", "nameAr": "كبريت"},
     {"symbol": "Cl", "name": "Chlorine", "atomicNumber": 17, "period": 3, "group": 17, "atomicRadius": 79, "ionizationEnergy": 1251, "electronAffinity": 349, "electronegativity": 3.16, "category": "halogen", "nameAr": "كلور"},
